@@ -1,0 +1,267 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "REST_HealthCheck",
+    "description": "This flow is particulary to check health of the service",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "ComputeCorrelationId",
+        "type": "label",
+        "label": "StartActivity to ComputeCorrelationId"
+      },
+      {
+        "id": 2,
+        "from": "ComputeCorrelationId",
+        "to": "LogMessage",
+        "type": "label",
+        "label": "ComputeCorrelationId to LogMessage"
+      },
+      {
+        "id": 3,
+        "from": "LogMessage",
+        "to": "ConfigureHTTPResponse",
+        "type": "label",
+        "label": "LogMessage to ConfigureHTTPResponse"
+      },
+      {
+        "id": 4,
+        "from": "ConfigureHTTPResponse",
+        "to": "Return",
+        "type": "label",
+        "label": "ConfigureHTTPResponse to Return"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "id": "ComputeCorrelationId",
+        "name": "ComputeCorrelationId",
+        "description": "Mapper Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/mapper",
+          "input": {
+            "input": {
+              "mapping": {
+                "corrId": "=isDefined($flow.headers) && isDefined($flow.headers[\"X-Correlation-Id\"]) && string.length(string.trim(coerce.toString($flow.headers[\"X-Correlation-Id\"]), \" \")) > 0 ? string.trim(coerce.toString($flow.headers[\"X-Correlation-Id\"]), \" \") : utils.uuid()"
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\n    \"type\":\"object\",\n  \"properties\": {\n                \"corrId\": {\n                    \"type\": \"string\"\n                }  \n}\n}",
+                "fe_metadata": "{\n    \"type\":\"object\",\n  \"properties\": {\n                \"corrId\": {\n                    \"type\": \"string\"\n                }  \n}\n}"
+              }
+            },
+            "output": {
+              "output": {
+                "type": "json",
+                "value": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"corrId\": {\n      \"type\": \"string\"\n    }\n  }\n}",
+                "fe_metadata": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"corrId\": {\n      \"type\": \"string\"\n    }\n  }\n}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "LogMessage",
+        "name": "LogMessage",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "message": "=string.concat(\"This is the corrID:\" ,$activity[ComputeCorrelationId].output.corrId)",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "ConfigureHTTPResponse",
+        "name": "ConfigureHTTPResponse",
+        "description": "Configure HTTP Response Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
+          "input": {
+            "trigger": "",
+            "responsecode": "200",
+            "input": {
+              "mapping": {
+                "status": "UP",
+                "service": "OrderPulse",
+                "version": "=$property[\"SERVICE_VERSION\"]",
+                "timestamp": "=datetime.currentDatetime()"
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"status\",\"service\",\"version\",\"timestamp\"],\"properties\":{\"status\":{\"type\":\"string\",\"example\":\"UP\"},\"service\":{\"type\":\"string\",\"example\":\"OrderPulse\"},\"version\":{\"type\":\"string\",\"example\":\"1.0.0\"},\"timestamp\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}",
+                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"status\",\"service\",\"version\",\"timestamp\"],\"properties\":{\"status\":{\"type\":\"string\",\"example\":\"UP\"},\"service\":{\"type\":\"string\",\"example\":\"OrderPulse\"},\"version\":{\"type\":\"string\",\"example\":\"1.0.0\"},\"timestamp\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}"
+              }
+            },
+            "output": {
+              "response": {
+                "type": "json",
+                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"status\",\"service\",\"version\",\"timestamp\"],\"properties\":{\"status\":{\"type\":\"string\",\"example\":\"UP\"},\"service\":{\"type\":\"string\",\"example\":\"OrderPulse\"},\"version\":{\"type\":\"string\",\"example\":\"1.0.0\"},\"timestamp\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}",
+                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"status\",\"service\",\"version\",\"timestamp\"],\"properties\":{\"status\":{\"type\":\"string\",\"example\":\"UP\"},\"service\":{\"type\":\"string\",\"example\":\"OrderPulse\"},\"version\":{\"type\":\"string\",\"example\":\"1.0.0\"},\"timestamp\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "Return",
+        "name": "Return",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "responseBody": "=$activity[ConfigureHTTPResponse].response",
+              "code": "=$activity[ConfigureHTTPResponse].code"
+            }
+          }
+        }
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjIyLCJ5IjoxNTF9LCJDb21wdXRlQ29ycmVsYXRpb25JZCI6eyJ4IjoyMDcsInkiOjE0NX0sIkxvZ01lc3NhZ2UiOnsieCI6NDUxLCJ5IjoxNDl9LCJDb25maWd1cmVIVFRQUmVzcG9uc2UiOnsieCI6NzA4LCJ5IjoxNTh9LCJSZXR1cm4iOnsieCI6OTQ0LCJ5IjoxNTN9fQ==",
+    "metadata": {
+      "input": [
+        {
+          "name": "headers",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"X-Correlation-Id\":{\"type\":\"string\"},\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}}"
+          }
+        },
+        {
+          "name": "requestURI",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "code",
+          "type": "integer"
+        },
+        {
+          "name": "responseBody",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\":\"object\",\"title\":\"ReceiveHTTPMessage\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"},\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]},\"requestURI\":{\"type\":\"string\",\"required\":false},\"method\":{\"type\":\"string\",\"required\":false}}}",
+        "output": "{\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"code\":{\"type\":\"integer\"},\"responseBody\":{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}},\"required\":[]}"
+      }
+    },
+    "explicitReply": true,
+    "triggerHandlers": [
+      {
+        "trigger": "trigger://ReceiveHTTPMessage.fgtrigger",
+        "action": {
+          "input": {
+            "headers": "=$.headers",
+            "requestURI": "=$.requestURI",
+            "method": "=$.method"
+          },
+          "output": {
+            "code": "=$.code",
+            "responseBody": "=$.responseBody"
+          }
+        },
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": true,
+          "message": ""
+        },
+        "schemas": {
+          "reply": {
+            "responseBody": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            },
+            "responseCodesSchema": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"responseHeaders\":{\"type\":\"string\"},\"code\":{\"type\":\"number\"},\"responseType\":{\"type\":\"string\"},\"responseSchema\":{\"type\":\"string\"}}}}",
+              "fe_metadata": "[{\"responseHeaders\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"X-Correlation-Id\\\":{\\\"type\\\":\\\"string\\\"}}}\",\"code\":200,\"responseType\":\"object\",\"responseSchema\":\"{\\\"type\\\":\\\"object\\\",\\\"required\\\":[\\\"status\\\",\\\"service\\\",\\\"version\\\",\\\"timestamp\\\"],\\\"properties\\\":{\\\"status\\\":{\\\"type\\\":\\\"string\\\",\\\"example\\\":\\\"UP\\\"},\\\"service\\\":{\\\"type\\\":\\\"string\\\",\\\"example\\\":\\\"OrderPulse\\\"},\\\"version\\\":{\\\"type\\\":\\\"string\\\",\\\"example\\\":\\\"1.0.0\\\"},\\\"timestamp\\\":{\\\"type\\\":\\\"string\\\",\\\"format\\\":\\\"date-time\\\"}}}\"}]"
+            }
+          },
+          "output": {
+            "headers": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"},\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}",
+              "fe_metadata": "[{\"parameterName\":\"X-Correlation-Id\",\"type\":\"string\",\"repeating\":\"\",\"required\":\"\"},{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Charset\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Encoding\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Authorization\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Connection\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Length\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Type\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Cookie\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Pragma\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]"
+            },
+            "multipartFormData": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{}}",
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{}}"
+            },
+            "multipartForm": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"array\",\"items\":{}}",
+              "fe_metadata": "[]"
+            }
+          }
+        },
+        "settings": {
+          "APISpecPath": "/healthz",
+          "Method": "GET",
+          "reqType": "application/json",
+          "Path": "/healthz",
+          "OutputValidation": false
+        }
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/mapper",
+    "github.com/tibco/flogo-general/src/app/General/activity/log",
+    "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/coerce",
+    "github.com/project-flogo/contrib/function/string",
+    "github.com/project-flogo/contrib/function/utils"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5NiIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}

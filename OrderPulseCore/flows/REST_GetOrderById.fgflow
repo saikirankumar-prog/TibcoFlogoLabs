@@ -1,0 +1,511 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "REST_GetOrderById",
+    "description": "",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "InitContext",
+        "type": "label",
+        "label": "StartActivity to Mapper"
+      },
+      {
+        "id": 2,
+        "from": "InitContext",
+        "to": "Resp_SeededOrder",
+        "type": "expression",
+        "label": "InitContext to ConfigureHTTPResponse",
+        "value": "$activity[InitContext].output.orderId == \"ORD-SEED-1001\""
+      },
+      {
+        "id": 3,
+        "from": "Resp_SeededOrder",
+        "to": "Return_SeededOrder",
+        "type": "label",
+        "label": "ConfigureHTTPResponse to Return"
+      },
+      {
+        "id": 4,
+        "from": "InitContext",
+        "to": "GetOrderSharedData",
+        "type": "label",
+        "label": "InitContext to GetOrderSharedData"
+      },
+      {
+        "id": 5,
+        "from": "GetOrderSharedData",
+        "to": "Resp_FoundOrder",
+        "type": "expression",
+        "label": "GetOrderSharedData to Resp_FoundOrder",
+        "value": "isDefined($activity[GetOrderSharedData].output) && isDefined($activity[GetOrderSharedData].output.data)"
+      },
+      {
+        "id": 6,
+        "from": "Resp_FoundOrder",
+        "to": "Return_FoundOrder",
+        "type": "label",
+        "label": "Resp_FoundOrder to Return"
+      },
+      {
+        "id": 7,
+        "from": "GetOrderSharedData",
+        "to": "Resp_NotFound",
+        "type": "exprOtherwise",
+        "label": "GetOrderSharedData to ConfigureHTTPResponse1"
+      },
+      {
+        "id": 8,
+        "from": "Resp_NotFound",
+        "to": "Return_NotFound",
+        "type": "label",
+        "label": "Resp_NotFound to Return1"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "id": "InitContext",
+        "name": "InitContext",
+        "description": "Mapper Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/mapper",
+          "input": {
+            "input": {
+              "mapping": {
+                "corrId": "=isDefined($flow.headers[\"X-Correlation-Id\"]) && string.length(string.trim(coerce.toString($flow.headers[\"X-Correlation-Id\"]), \" \")) > 0 ? string.trim(coerce.toString($flow.headers[\"X-Correlation-Id\"]), \" \") : utils.uuid()",
+                "orderId": "=$flow.pathParams.orderId"
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"corrId\": { \"type\": \"string\" },\r\n    \"orderId\": { \"type\": \"string\" }\r\n  }\r\n}",
+                "fe_metadata": "{\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"corrId\": { \"type\": \"string\" },\r\n    \"orderId\": { \"type\": \"string\" }\r\n  }\r\n}"
+              }
+            },
+            "output": {
+              "output": {
+                "type": "json",
+                "value": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"corrId\": {\n      \"type\": \"string\"\n    },\n    \"orderId\": {\n      \"type\": \"string\"\n    }\n  }\n}",
+                "fe_metadata": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"corrId\": {\n      \"type\": \"string\"\n    },\n    \"orderId\": {\n      \"type\": \"string\"\n    }\n  }\n}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "Resp_SeededOrder",
+        "name": "Resp_SeededOrder",
+        "description": "Configure HTTP Response Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
+          "input": {
+            "trigger": "ReceiveHTTPMessage",
+            "responsecode": "200",
+            "input": {
+              "mapping": {
+                "headers": {
+                  "X-Correlation-Id": "=$activity[InitContext].output.corrId"
+                },
+                "body": {
+                  "orderId": "ORD-SEED-1001",
+                  "customerId": "CUST-SEED-01",
+                  "customerPhone": "***-***-1234",
+                  "currency": "USD",
+                  "items": [
+                    {
+                      "sku": "SKU-WIDGET-01",
+                      "quantity": 2,
+                      "unitPrice": 150,
+                      "lineTotal": 300
+                    }
+                  ],
+                  "subtotalAmount": 300,
+                  "discountAmount": 0,
+                  "taxAmount": 54,
+                  "grandTotal": 354,
+                  "orderStatus": "CREATED",
+                  "idempotencyKey": "seed-1001",
+                  "correlationId": "=$activity[InitContext].output.corrId",
+                  "createdAt": "2026-12-01T00:00:00Z"
+                }
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\",\"example\":\"CREATED\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}",
+                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\",\"example\":\"CREATED\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}"
+              }
+            },
+            "output": {
+              "response": {
+                "type": "json",
+                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\",\"example\":\"CREATED\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}",
+                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\",\"example\":\"CREATED\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "Return_SeededOrder",
+        "name": "Return_SeededOrder",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": "=$activity[Resp_SeededOrder].code",
+              "responseBody": "=$activity[Resp_SeededOrder].response"
+            }
+          }
+        }
+      },
+      {
+        "id": "GetOrderSharedData",
+        "name": "GetOrderSharedData",
+        "description": "Enable sharing of data within or across flows in the application",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/shareddata",
+          "settings": {
+            "scope": "Application",
+            "operation": "GET",
+            "type": "object",
+            "objectSchema": "{\"type\":\"object\"}"
+          },
+          "input": {
+            "key": "=$activity[InitContext].output.orderId"
+          },
+          "schemas": {
+            "output": {
+              "output": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"exist\":{\"type\":\"boolean\"},\"data\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\"}}}}}",
+                "fe_metadata": "{ \"exist\":false, \"data\":{\"type\":\"object\"}}"
+              }
+            },
+            "settings": {
+              "objectSchema": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\"}}}",
+                "fe_metadata": "{\"type\":\"object\"}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "Resp_FoundOrder",
+        "name": "Resp_FoundOrder",
+        "description": "Configure HTTP Response Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
+          "input": {
+            "trigger": "ReceiveHTTPMessage",
+            "responsecode": "200",
+            "input": {
+              "mapping": {
+                "body": "=$activity[GetOrderSharedData].output"
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\",\"example\":\"CREATED\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}",
+                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\",\"example\":\"CREATED\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}"
+              }
+            },
+            "output": {
+              "response": {
+                "type": "json",
+                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\",\"example\":\"CREATED\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}",
+                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\",\"example\":\"CREATED\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "Return_FoundOrder",
+        "name": "Return_FoundOrder",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": "=$activity[Resp_FoundOrder].code",
+              "responseBody": "=$activity[Resp_FoundOrder].response"
+            }
+          }
+        }
+      },
+      {
+        "id": "Resp_NotFound",
+        "name": "Resp_NotFound",
+        "description": "Configure HTTP Response Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
+          "input": {
+            "trigger": "ReceiveHTTPMessage",
+            "responsecode": "404",
+            "input": {
+              "mapping": {
+                "type": "https://errors.isteer.com/orderpulse/order-not-found",
+                "title": "Order Not Found",
+                "status": 404,
+                "detail": "=string.concat(\"Order not found: \", $activity[InitContext].output.orderId)",
+                "instance": "=string.concat(\"/v1/orders/\", $activity[InitContext].output.orderId)",
+                "errorCode": "OP-NOT-FOUND-404",
+                "correlationId": "=$activity[InitContext].output.corrId",
+                "timestamp": "=datetime.currentDatetime()"
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}",
+                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}"
+              }
+            },
+            "output": {
+              "response": {
+                "type": "json",
+                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}",
+                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "Return_NotFound",
+        "name": "Return_NotFound",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": "=$activity[Resp_NotFound].code",
+              "responseBody": "=$activity[Resp_NotFound].response"
+            }
+          }
+        }
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjAsInkiOjE0OH0sIkluaXRDb250ZXh0Ijp7IngiOjY3LCJ5IjozMjF9LCJSZXNwX1NlZWRlZE9yZGVyIjp7IngiOjI2NywieSI6NTY4fSwiUmV0dXJuX1NlZWRlZE9yZGVyIjp7IngiOjQ5MywieSI6NTcxfSwiR2V0T3JkZXJTaGFyZWREYXRhIjp7IngiOjI3NiwieSI6MTE1fSwiUmVzcF9Gb3VuZE9yZGVyIjp7IngiOjU1OSwieSI6MTA4fSwiUmV0dXJuX0ZvdW5kT3JkZXIiOnsieCI6ODM2LCJ5IjoxMDl9LCJSZXNwX05vdEZvdW5kIjp7IngiOjU2NCwieSI6Mjg5fSwiUmV0dXJuX05vdEZvdW5kIjp7IngiOjg0MSwieSI6MjkzfX0=",
+    "errorHandler": {
+      "tasks": [
+        {
+          "id": "ErrHTTPResponse",
+          "name": "ErrHTTPResponse",
+          "description": "Configure HTTP Response Activity",
+          "activity": {
+            "ref": "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
+            "input": {
+              "trigger": "ReceiveHTTPMessage",
+              "responsecode": "500",
+              "input": {
+                "mapping": {
+                  "type": "https://errors.isteer.com/orderpulse/internal-error",
+                  "title": "Internal Server Error",
+                  "status": 500,
+                  "detail": "An unexpected internal error occurred",
+                  "instance": "/v1/orders",
+                  "errorCode": "OP-INT-500",
+                  "correlationId": "=$activity[InitContext].output.corrId",
+                  "timestamp": "=datetime.currentDatetime()"
+                }
+              }
+            },
+            "schemas": {
+              "input": {
+                "input": {
+                  "type": "json",
+                  "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}",
+                  "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}"
+                }
+              },
+              "output": {
+                "response": {
+                  "type": "json",
+                  "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}",
+                  "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}"
+                }
+              }
+            },
+            "feSchemaMap": {}
+          }
+        },
+        {
+          "id": "ErrReturn",
+          "name": "ErrReturn",
+          "description": "Simple Return Activity",
+          "activity": {
+            "ref": "github.com/project-flogo/contrib/activity/actreturn",
+            "settings": {
+              "mappings": {
+                "code": "=$activity[ErrHTTPResponse].code",
+                "responseBody": "=$activity[ErrHTTPResponse].response"
+              }
+            }
+          }
+        }
+      ],
+      "links": [
+        {
+          "id": 9,
+          "from": "ErrHTTPResponse",
+          "to": "ErrReturn",
+          "type": "label",
+          "label": "ConfigureHTTPResponse to Return"
+        }
+      ],
+      "fe_metadata": "eyJFcnJIVFRQUmVzcG9uc2UiOnsieCI6MzUzLCJ5IjoxMDd9LCJFcnJSZXR1cm4iOnsieCI6NjMzLCJ5IjoxMDd9fQ=="
+    },
+    "metadata": {
+      "input": [
+        {
+          "name": "pathParams",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"orderId\":{\"type\":\"string\"}}"
+          }
+        },
+        {
+          "name": "headers",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"X-Correlation-Id\":{\"type\":\"string\"},\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}}"
+          }
+        },
+        {
+          "name": "requestURI",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "code",
+          "type": "integer"
+        },
+        {
+          "name": "responseBody",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\":\"object\",\"title\":\"ReceiveHTTPMessage\",\"properties\":{\"pathParams\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"}},\"required\":[\"orderId\"]},\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"},\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]},\"requestURI\":{\"type\":\"string\",\"required\":false},\"method\":{\"type\":\"string\",\"required\":false}}}",
+        "output": "{\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"code\":{\"type\":\"integer\"},\"responseBody\":{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}},\"required\":[]}"
+      }
+    },
+    "explicitReply": true,
+    "triggerHandlers": [
+      {
+        "trigger": "trigger://ReceiveHTTPMessage.fgtrigger",
+        "action": {
+          "input": {
+            "pathParams": "=$.pathParams",
+            "headers": "=$.headers"
+          },
+          "output": {
+            "code": "=$.code",
+            "responseBody": "=$.responseBody"
+          }
+        },
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": true,
+          "message": ""
+        },
+        "schemas": {
+          "reply": {
+            "responseBody": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            },
+            "responseCodesSchema": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"responseHeaders\":{\"type\":\"string\"},\"code\":{\"type\":\"number\"},\"responseType\":{\"type\":\"string\"},\"responseSchema\":{\"type\":\"string\"}},\"required\":[\"responseHeaders\",\"code\",\"responseType\"]}}",
+              "fe_metadata": "[{\"responseHeaders\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"X-Correlation-Id\\\":{\\\"type\\\":\\\"string\\\"}}}\",\"code\":200,\"responseType\":\"object\",\"responseSchema\":\"{\\\"type\\\":\\\"object\\\",\\\"required\\\":[\\\"orderId\\\",\\\"customerId\\\",\\\"customerPhone\\\",\\\"currency\\\",\\\"items\\\",\\\"subtotalAmount\\\",\\\"discountAmount\\\",\\\"taxAmount\\\",\\\"grandTotal\\\",\\\"orderStatus\\\",\\\"idempotencyKey\\\",\\\"correlationId\\\",\\\"createdAt\\\"],\\\"properties\\\":{\\\"orderId\\\":{\\\"type\\\":\\\"string\\\"},\\\"customerId\\\":{\\\"type\\\":\\\"string\\\"},\\\"customerPhone\\\":{\\\"type\\\":\\\"string\\\"},\\\"currency\\\":{\\\"type\\\":\\\"string\\\"},\\\"items\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"required\\\":[\\\"sku\\\",\\\"quantity\\\",\\\"unitPrice\\\",\\\"lineTotal\\\"],\\\"properties\\\":{\\\"sku\\\":{\\\"type\\\":\\\"string\\\"},\\\"quantity\\\":{\\\"type\\\":\\\"integer\\\"},\\\"unitPrice\\\":{\\\"type\\\":\\\"number\\\"},\\\"lineTotal\\\":{\\\"type\\\":\\\"number\\\"}}}},\\\"subtotalAmount\\\":{\\\"type\\\":\\\"number\\\"},\\\"discountAmount\\\":{\\\"type\\\":\\\"number\\\"},\\\"taxAmount\\\":{\\\"type\\\":\\\"number\\\"},\\\"grandTotal\\\":{\\\"type\\\":\\\"number\\\"},\\\"orderStatus\\\":{\\\"type\\\":\\\"string\\\",\\\"example\\\":\\\"CREATED\\\"},\\\"idempotencyKey\\\":{\\\"type\\\":\\\"string\\\"},\\\"correlationId\\\":{\\\"type\\\":\\\"string\\\"},\\\"createdAt\\\":{\\\"type\\\":\\\"string\\\",\\\"format\\\":\\\"date-time\\\"}}}\"},{\"responseHeaders\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"X-Correlation-Id\\\":{\\\"type\\\":\\\"string\\\"}}}\",\"code\":404,\"responseType\":\"string\"},{\"responseHeaders\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"X-Correlation-Id\\\":{\\\"type\\\":\\\"string\\\"}}}\",\"code\":500,\"responseType\":\"string\"}]"
+            }
+          },
+          "output": {
+            "pathParams": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"}},\"required\":[\"orderId\"]}",
+              "fe_metadata": "[{\"parameterName\":\"orderId\",\"type\":\"string\",\"required\":true}]"
+            },
+            "headers": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"},\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}",
+              "fe_metadata": "[{\"parameterName\":\"X-Correlation-Id\",\"repeating\":\"false\",\"type\":\"string\",\"required\":\"false\",\"readOnly\":true},{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Charset\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Encoding\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Authorization\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Connection\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Length\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Type\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Cookie\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Pragma\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]"
+            },
+            "multipartFormData": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{}}",
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{}}"
+            },
+            "multipartForm": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"array\",\"items\":{}}",
+              "fe_metadata": "[]"
+            }
+          }
+        },
+        "settings": {
+          "APISpecPath": "/v1/orders/{orderId}",
+          "Method": "GET",
+          "reqType": "application/json",
+          "Path": "/v1/orders/{orderId}",
+          "OutputValidation": false
+        }
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/mapper",
+    "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/tibco/flogo-general/src/app/General/activity/shareddata",
+    "github.com/project-flogo/contrib/function/coerce",
+    "github.com/project-flogo/contrib/function/string",
+    "github.com/project-flogo/contrib/function/utils"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5NiIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}
