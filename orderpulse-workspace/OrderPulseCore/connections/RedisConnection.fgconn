@@ -1,0 +1,31 @@
+{
+  "type": "flogo:connection",
+  "imports": [
+    "github.com/tibco/wi-redis/src/app/Redis/connector/connection"
+  ],
+  "data": {
+    "name": "",
+    "ref": "github.com/tibco/wi-redis/src/app/Redis/connector/connection",
+    "isGlobal": false,
+    "settings": {
+      "name": "",
+      "Description": "",
+      "DeploymentMode": "Standalone",
+      "Host": "=$property[\"REDIS_HOST\"]",
+      "Port": "=$property[\"REDIS_PORT\"]",
+      "ClusterNodes": "",
+      "SentinelNodes": "",
+      "SentinelMasterName": "",
+      "DefaultDatabaseIndex": 0,
+      "Username": "=$property[\"REDIS_USERNAME\"]",
+      "Password": "=$property[\"REDIS_PASSWORD\"]",
+      "SentinelUsername": "",
+      "SentinelPassword": "",
+      "AuthMode": false,
+      "ClientCert": "",
+      "ClientKey": "",
+      "CaCert": ""
+    }
+  },
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby93aS1yZWRpcy9zcmMvYXBwL1JlZGlzIiwiaWQiOiJSZWRpcyIsInZlcnNpb24iOiIzLjMuMiIsInRhZyI6IjMuMy4yLWIwMS12My1tYWluIiwibmFtZSI6IlJlZGlzIiwiczNsb2NhdGlvbiI6IlRpYmNvL1JlZGlzIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZX1d"
+}

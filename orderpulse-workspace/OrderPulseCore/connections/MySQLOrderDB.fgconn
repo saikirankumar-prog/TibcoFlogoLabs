@@ -1,0 +1,34 @@
+{
+  "type": "flogo:connection",
+  "imports": [
+    "github.com/tibco/wi-mysql/src/app/MySQL/connector/connection"
+  ],
+  "data": {
+    "name": "",
+    "ref": "github.com/tibco/wi-mysql/src/app/MySQL/connector/connection",
+    "isGlobal": false,
+    "settings": {
+      "name": "",
+      "description": "Database connection",
+      "host": "localhost",
+      "port": 3306,
+      "databaseName": "=$property[\"DB_NAME\"]",
+      "user": "=$property[\"DB_USER\"]",
+      "password": "SECRET:kRjgtwDBythsL5FNFpNf++kp3r9k",
+      "maxopenconnection": 0,
+      "maxidleconnection": 2,
+      "connmaxlifetime": 0,
+      "maxconnectattempts": 3,
+      "connectionretrydelay": 5,
+      "connectiontimeout": 20,
+      "onprem": false,
+      "tlsconfig": false,
+      "tlsparam": "Required",
+      "cacert": "",
+      "clientcert": "",
+      "clientkey": "",
+      "validatecert": false
+    }
+  },
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby93aS1teXNxbC9zcmMvYXBwL015U1FMIiwiaWQiOiJNeVNRTCIsInZlcnNpb24iOiIzLjQuNyIsInRhZyI6IjMuNC43LWIwNSIsIm5hbWUiOiJPcmFjbGUgTXlTUUwiLCJzM2xvY2F0aW9uIjoiVGliY28vTXlTUUwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}

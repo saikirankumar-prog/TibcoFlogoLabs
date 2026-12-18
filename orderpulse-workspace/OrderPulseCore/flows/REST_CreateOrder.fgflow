@@ -14,81 +14,60 @@
       {
         "id": 2,
         "from": "InitContext",
-        "to": "Resp_MissingHeader",
-        "type": "expression",
-        "label": "InitContext to ConfigureHTTPResponse",
-        "value": "string.length($activity[InitContext].output.idempotencyKey) == 0"
-      },
-      {
-        "id": 3,
-        "from": "Resp_MissingHeader",
-        "to": "Return_MissingHeader",
-        "type": "label",
-        "label": "Resp_MissingHeader to Return_MissingHeader"
-      },
-      {
-        "id": 4,
-        "from": "InitContext",
-        "to": "Resp_ValidationError",
-        "type": "expression",
-        "label": "InitContext to Resp_ValidationError",
-        "value": "string.length($activity[InitContext].output.idempotencyKey) > 0 && (string.length(string.trim(coerce.toString($flow.body.customerId), \" \")) == 0 || array.count($flow.body.items) == 0)"
-      },
-      {
-        "id": 5,
-        "from": "Resp_ValidationError",
-        "to": "Return_ValidationError",
-        "type": "label",
-        "label": "Resp_ValidationError to Return"
-      },
-      {
-        "id": 6,
-        "from": "InitContext",
         "to": "ComputeOrderLines",
         "type": "exprOtherwise",
         "label": "InitContext to ComputeOrderLines"
       },
       {
-        "id": 7,
+        "id": 3,
         "from": "ComputeOrderLines",
         "to": "ComputeTotals",
         "type": "label",
         "label": "ComputeOrderLines to Mapper"
       },
       {
-        "id": 8,
+        "id": 4,
         "from": "ComputeTotals",
         "to": "ComputeDiscount",
         "type": "label",
         "label": "ComputeTotals to ComputeDiscount"
       },
       {
-        "id": 9,
+        "id": 5,
         "from": "ComputeDiscount",
         "to": "BuildOrderRecord",
         "type": "label",
         "label": "ComputeDiscount to BuildOrderRecord"
       },
       {
-        "id": 10,
+        "id": 6,
         "from": "BuildOrderRecord",
         "to": "StoreOrderSharedData",
         "type": "label",
         "label": "BuildOrderRecord to SharedData"
       },
       {
-        "id": 11,
+        "id": 7,
         "from": "StoreOrderSharedData",
-        "to": "Resp_Created",
-        "type": "label",
-        "label": "SharedData to ConfigureHTTPResponse"
-      },
-      {
-        "id": 12,
-        "from": "Resp_Created",
         "to": "Return",
         "type": "label",
-        "label": "ConfigureHTTPResponse to Return"
+        "label": "StoreOrderSharedData to Return"
+      },
+      {
+        "id": 8,
+        "from": "InitContext",
+        "to": "Return_ValidationError",
+        "type": "expression",
+        "label": "InitContext to Return_ValidationError",
+        "value": "string.length($activity[InitContext].output.idempotencyKey) > 0 && (string.length(string.trim(coerce.toString($flow.body.customerId), \" \")) == 0 || array.count($flow.body.items) == 0)"
+      },
+      {
+        "id": 9,
+        "from": "InitContext",
+        "to": "Return_HeaderMissing",
+        "type": "expression",
+        "label": "InitContext to Return_HeaderMissing",
+        "value": "string.length($activity[InitContext].output.idempotencyKey) == 0"
       }
     ],
     "tasks": [
@@ -134,116 +113,6 @@
         }
       },
       {
-        "id": "Resp_MissingHeader",
-        "name": "Resp_MissingHeader",
-        "description": "Configure HTTP Response Activity",
-        "activity": {
-          "ref": "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
-          "input": {
-            "trigger": "ReceiveHTTPMessage",
-            "responsecode": "400",
-            "input": {
-              "mapping": {
-                "type": "https://errors.isteer.com/orderpulse/missing-header",
-                "title": "Missing Required Header",
-                "status": 400,
-                "detail": "Idempotency-Key header is required on POST /v1/orders",
-                "instance": "/v1/orders",
-                "errorCode": "OP-HDR-400",
-                "correlationId": "=$activity[InitContext].output.corrId",
-                "timestamp": "=datetime.currentDatetime()"
-              }
-            }
-          },
-          "schemas": {
-            "input": {
-              "input": {
-                "type": "json",
-                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}",
-                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}"
-              }
-            },
-            "output": {
-              "response": {
-                "type": "json",
-                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}",
-                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}"
-              }
-            }
-          },
-          "feSchemaMap": {}
-        }
-      },
-      {
-        "id": "Return_MissingHeader",
-        "name": "Return_MissingHeader",
-        "description": "Simple Return Activity",
-        "activity": {
-          "ref": "github.com/project-flogo/contrib/activity/actreturn",
-          "settings": {
-            "mappings": {
-              "code": "=$activity[Resp_MissingHeader].code",
-              "responseBody": "=$activity[Resp_MissingHeader].response"
-            }
-          }
-        }
-      },
-      {
-        "id": "Resp_ValidationError",
-        "name": "Resp_ValidationError",
-        "description": "Configure HTTP Response Activity",
-        "activity": {
-          "ref": "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
-          "input": {
-            "trigger": "ReceiveHTTPMessage",
-            "responsecode": "400",
-            "input": {
-              "mapping": {
-                "type": "https://errors.isteer.com/orderpulse/validation-failed",
-                "title": "Request Validation Failed",
-                "status": 400,
-                "detail": "items[] must contain at least 1 line item with quantity > 0",
-                "instance": "/v1/orders",
-                "errorCode": "OP-VAL-400",
-                "correlationId": "=$activity[InitContext].output.corrId",
-                "timestamp": "=datetime.currentDatetime()"
-              }
-            }
-          },
-          "schemas": {
-            "input": {
-              "input": {
-                "type": "json",
-                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}",
-                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}"
-              }
-            },
-            "output": {
-              "response": {
-                "type": "json",
-                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}",
-                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"string\"}}}"
-              }
-            }
-          },
-          "feSchemaMap": {}
-        }
-      },
-      {
-        "id": "Return_ValidationError",
-        "name": "Return_ValidationError",
-        "description": "Simple Return Activity",
-        "activity": {
-          "ref": "github.com/project-flogo/contrib/activity/actreturn",
-          "settings": {
-            "mappings": {
-              "code": "=$activity[Resp_ValidationError].code",
-              "responseBody": "=$activity[Resp_ValidationError].response"
-            }
-          }
-        }
-      },
-      {
         "id": "ComputeOrderLines",
         "name": "ComputeOrderLines",
         "description": "Mapper Activity",
@@ -256,7 +125,7 @@
                 "createdAt": "=datetime.currentDatetime()",
                 "currency": "=string.length(string.trim(coerce.toString($flow.body.currency), \" \")) > 0 ? $flow.body.currency : \"USD\"",
                 "items": {
-                  "@foreach($flow.body.items, items)": {
+                  "@foreach($flow.body.items,items)": {
                     "sku": "=$loop[items].sku",
                     "quantity": "=coerce.toInt($loop[items].quantity)",
                     "unitPrice": "=coerce.toFloat64($loop[items].unitPrice)",
@@ -442,36 +311,6 @@
         }
       },
       {
-        "id": "Resp_Created",
-        "name": "Resp_Created",
-        "description": "Configure HTTP Response Activity",
-        "activity": {
-          "ref": "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
-          "input": {
-            "trigger": "ReceiveHTTPMessage",
-            "responsecode": "201",
-            "input": "=$activity[BuildOrderRecord].output.orderRecord"
-          },
-          "schemas": {
-            "input": {
-              "input": {
-                "type": "json",
-                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\",\"example\":\"CREATED\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}",
-                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\",\"example\":\"CREATED\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}"
-              }
-            },
-            "output": {
-              "response": {
-                "type": "json",
-                "value": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\",\"example\":\"CREATED\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}",
-                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"}}},\"body\":{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\",\"example\":\"CREATED\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}"
-              }
-            }
-          },
-          "feSchemaMap": {}
-        }
-      },
-      {
         "id": "Return",
         "name": "Return",
         "description": "Simple Return Activity",
@@ -479,14 +318,72 @@
           "ref": "github.com/project-flogo/contrib/activity/actreturn",
           "settings": {
             "mappings": {
-              "code": "=$activity[Resp_Created].code",
-              "responseBody": "=$activity[Resp_Created].response"
+              "code": 201,
+              "responseBody": {
+                "mapping": {
+                  "body": "=$activity[BuildOrderRecord].output.orderRecord"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "Return_ValidationError",
+        "name": "Return_ValidationError",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 400,
+              "responseBody": {
+                "mapping": {
+                  "body": {
+                    "type": "https://errors.isteer.com/orderpulse/validation-failed",
+                    "title": "Request Validation Failed",
+                    "status": 400,
+                    "detail": "items[] must contain at least 1 line item with quantity > 0",
+                    "instance": "/v1/orders",
+                    "errorCode": "OP-VAL-400",
+                    "correlationId": "=$activity[InitContext].output.corrId",
+                    "timestamp": "=datetime.currentDatetime()"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "Return_HeaderMissing",
+        "name": "Return_HeaderMissing",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 400,
+              "responseBody": {
+                "mapping": {
+                  "body": {
+                    "type": "https://errors.isteer.com/orderpulse/missing-header",
+                    "title": "Missing Required Header",
+                    "status": 400,
+                    "detail": "Idempotency-Key header is required on POST /v1/orders",
+                    "instance": "/v1/orders",
+                    "errorCode": "OP-HDR-400",
+                    "correlationId": "=$activity[InitContext].output.corrId",
+                    "timestamp": "=datetime.currentDatetime()"
+                  }
+                }
+              }
             }
           }
         }
       }
     ],
-    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjIwLCJ5Ijo3Nn0sIkluaXRDb250ZXh0Ijp7IngiOjE4LCJ5IjozNTJ9LCJSZXNwX01pc3NpbmdIZWFkZXIiOnsieCI6MjkzLCJ5Ijo2Nzh9LCJSZXR1cm5fTWlzc2luZ0hlYWRlciI6eyJ4Ijo1ODEsInkiOjY4MX0sIlJlc3BfVmFsaWRhdGlvbkVycm9yIjp7IngiOjI5NywieSI6NTMxfSwiUmV0dXJuX1ZhbGlkYXRpb25FcnJvciI6eyJ4Ijo1NzksInkiOjUzMn0sIkNvbXB1dGVPcmRlckxpbmVzIjp7IngiOjE3NiwieSI6NTR9LCJDb21wdXRlVG90YWxzIjp7IngiOjM4OSwieSI6NTN9LCJDb21wdXRlRGlzY291bnQiOnsieCI6NTg3LCJ5Ijo1Nn0sIkJ1aWxkT3JkZXJSZWNvcmQiOnsieCI6Mjk1LCJ5IjozNjh9LCJTdG9yZU9yZGVyU2hhcmVkRGF0YSI6eyJ4Ijo1ODMsInkiOjM2NH0sIlJlc3BfQ3JlYXRlZCI6eyJ4Ijo4MjgsInkiOjM2NH0sIlJldHVybiI6eyJ4IjoxMDY5LCJ5IjozNjJ9fQ==",
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjIwLCJ5Ijo3Nn0sIkluaXRDb250ZXh0Ijp7IngiOjE4LCJ5IjozNTJ9LCJDb21wdXRlT3JkZXJMaW5lcyI6eyJ4IjoxNzYsInkiOjU0fSwiQ29tcHV0ZVRvdGFscyI6eyJ4IjozODksInkiOjUzfSwiQ29tcHV0ZURpc2NvdW50Ijp7IngiOjU4NywieSI6NTZ9LCJCdWlsZE9yZGVyUmVjb3JkIjp7IngiOjQ3OCwieSI6MzcwfSwiU3RvcmVPcmRlclNoYXJlZERhdGEiOnsieCI6NzQyLCJ5IjozNjZ9LCJSZXR1cm4iOnsieCI6MTAxNiwieSI6MzcyfSwiUmV0dXJuX1ZhbGlkYXRpb25FcnJvciI6eyJ4Ijo1NTUsInkiOjU1M30sIlJldHVybl9IZWFkZXJNaXNzaW5nIjp7IngiOjQwNywieSI6NjkxfX0=",
     "errorHandler": {
       "tasks": [
         {
@@ -496,7 +393,7 @@
           "activity": {
             "ref": "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
             "input": {
-              "trigger": "ReceiveHTTPMessage",
+              "trigger": "",
               "responsecode": "500",
               "input": {
                 "mapping": {
@@ -547,7 +444,7 @@
       ],
       "links": [
         {
-          "id": 13,
+          "id": 10,
           "from": "ErrHTTPResponse",
           "to": "ErrReturn",
           "type": "label",
@@ -613,7 +510,11 @@
           },
           "output": {
             "code": "=$.code",
-            "responseBody": "=$.responseBody"
+            "responseBody": {
+              "mapping": {
+                "body": "=$.responseBody.body"
+              }
+            }
           }
         },
         "reply": {
@@ -671,14 +572,14 @@
     "github.com/project-flogo/flow",
     "github.com/project-flogo/contrib/activity/noop",
     "github.com/tibco/flogo-general/src/app/General/activity/mapper",
-    "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
-    "github.com/project-flogo/contrib/activity/actreturn",
     "github.com/tibco/flogo-general/src/app/General/activity/shareddata",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
     "github.com/project-flogo/contrib/function/coerce",
     "github.com/project-flogo/contrib/function/string",
     "github.com/project-flogo/contrib/function/utils",
-    "github.com/project-flogo/contrib/function/array",
     "github.com/project-flogo/contrib/function/datetime",
+    "github.com/project-flogo/contrib/function/array",
     "github.com/project-flogo/contrib/function/math",
     "github.com/project-flogo/contrib/function/json"
   ],

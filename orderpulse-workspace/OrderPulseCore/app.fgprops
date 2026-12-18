@@ -14,13 +14,58 @@
       {
         "name": "LOG_LEVEL",
         "type": "string"
+      },
+      {
+        "name": "DB_HOST",
+        "type": "string"
+      },
+      {
+        "name": "DB_PORT",
+        "type": "string"
+      },
+      {
+        "name": "DB_NAME",
+        "type": "string"
+      },
+      {
+        "name": "DB_USER",
+        "type": "string"
+      },
+      {
+        "name": "DB_PASSWORD",
+        "type": "string"
+      },
+      {
+        "name": "REDIS_HOST",
+        "type": "string"
+      },
+      {
+        "name": "REDIS_PORT",
+        "type": "float64"
+      },
+      {
+        "name": "REDIS_USERNAME",
+        "type": "string"
+      },
+      {
+        "name": "REDIS_PASSWORD",
+        "type": "string"
       }
     ],
     "profiles": {
       "default": {
         "HTTP_PORT": 8080,
         "SERVICE_VERSION": "1.0.0",
-        "LOG_LEVEL": "INFO"
+        "LOG_LEVEL": "INFO",
+        "DB_HOST": "127.0.0.1    ",
+        "DB_PORT": "3306 ",
+        "DB_NAME": "orderpulse",
+        "DB_USER": "root",
+        "DB_PASSWORD": "SECRET:C6HUZ/NQemCQVxI2xlmm0X5CKSlo",
+        "REDIS_HOST": "neoquiet-upgraded-spotless-32511.db.redis.io",
+        "REDIS_PORT": 19720,
+        "REDIS_USERNAME": "default",
+        "REDIS_PASSWORD": "SECRET:Fw44kO98H0P4lFM0LW6se6aer7vnrLKnYRGmiY+4Ow+GA3kCctF7hzhO49DS5HPa"
       }
     }
   }
