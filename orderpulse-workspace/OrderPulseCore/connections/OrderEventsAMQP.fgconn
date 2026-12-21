@@ -1,0 +1,28 @@
+{
+  "type": "flogo:connection",
+  "imports": [
+    "github.com/tibco/flogo-amqp-connector/src/app/AMQP/connector/amqp"
+  ],
+  "data": {
+    "name": "",
+    "ref": "github.com/tibco/flogo-amqp-connector/src/app/AMQP/connector/amqp",
+    "isGlobal": false,
+    "settings": {
+      "name": "",
+      "description": "AMQP client configuration",
+      "amqpVersion": "AMQP 1.0",
+      "host": "=$property[\"AMQP_HOST\"]",
+      "port": 5672,
+      "vhost": "/gfobsxkp",
+      "userName": "gfobsxkp",
+      "password": "=$property[\"AMQP_PASSWORD\"]",
+      "authMode": "None",
+      "clientCert": "",
+      "clientKey": "",
+      "serverCert": "",
+      "connectionTimeout": 30000,
+      "clientId": ""
+    }
+  },
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1hbXFwLWNvbm5lY3Rvci9zcmMvYXBwL0FNUVAiLCJpZCI6IkFNUVAiLCJ2ZXJzaW9uIjoiMy4wLjAiLCJ0YWciOiIzLjAuMC1iMjQiLCJuYW1lIjoiQU1RUCIsInMzbG9jYXRpb24iOiJUaWJjby9BTVFQIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZX1d"
+}

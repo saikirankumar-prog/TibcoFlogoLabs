@@ -9,7 +9,7 @@
     "isGlobal": false,
     "settings": {
       "name": "",
-      "Description": "",
+      "Description": "Redis connection",
       "DeploymentMode": "Standalone",
       "Host": "=$property[\"REDIS_HOST\"]",
       "Port": "=$property[\"REDIS_PORT\"]",

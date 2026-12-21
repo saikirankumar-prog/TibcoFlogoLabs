@@ -49,26 +49,116 @@
           "ref": "github.com/tibco/wi-mysql/src/app/MySQL/activity/insert",
           "input": {
             "Connection": "conn://MySQLOrderDB.fgconn",
-            "InsertStatement": "INSERT INTO orders (order_id, customer_id, customer_phone, currency, subtotal_amount, discount_amount, tax_amount, grand_total, order_status, idempotency_key, correlation_id)\r\nVALUES (?order_id, ?customer_id, ?customer_phone, ?currency, ?subtotal_amount, ?discount_amount, ?tax_amount, ?grand_total, 'CREATED', ?idempotency_key, ?correlation_id)",
-            "manualmode": false,
-            "Fields": "",
-            "State": "c9c2a9eb-2db6-463e-b5bc-a6ac79685abcINSERT INTO orders (order_id, customer_id, customer_phone, currency, subtotal_amount, discount_amount, tax_amount, grand_total, order_status, idempotency_key, correlation_id)\r\nVALUES (?order_id, ?customer_id, ?customer_phone, ?currency, ?subtotal_amount, ?discount_amount, ?tax_amount, ?grand_total, 'CREATED', ?idempotency_key, ?correlation_id)",
+            "InsertStatement": "INSERT INTO orders (order_id, customer_id, customer_phone, currency, subtotal_amount, discount_amount, tax_amount, grand_total, order_status, idempotency_key, correlation_id) VALUES (?order_id, ?customer_id, ?customer_phone, ?currency, ?subtotal_amount, ?discount_amount, ?tax_amount, ?grand_total, 'CREATED', ?idempotency_key, ?correlation_id);",
+            "manualmode": true,
+            "Fields": [
+              {
+                "FieldName": "correlation_id",
+                "Type": "VARCHAR",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": "false"
+              },
+              {
+                "FieldName": "idempotency_key",
+                "Type": "VARCHAR",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": "false"
+              },
+              {
+                "FieldName": "grand_total",
+                "Type": "DECIMAL",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": "false"
+              },
+              {
+                "FieldName": "tax_amount",
+                "Type": "DECIMAL",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": "false"
+              },
+              {
+                "FieldName": "discount_amount",
+                "Type": "DECIMAL",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": "false"
+              },
+              {
+                "FieldName": "subtotal_amount",
+                "Type": "DECIMAL",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": "false"
+              },
+              {
+                "FieldName": "currency",
+                "Type": "VARCHAR",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": "false"
+              },
+              {
+                "FieldName": "customer_phone",
+                "Type": "VARCHAR",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": "false"
+              },
+              {
+                "FieldName": "customer_id",
+                "Type": "VARCHAR",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": "false"
+              },
+              {
+                "FieldName": "order_id",
+                "Type": "VARCHAR ",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": "false"
+              }
+            ],
+            "State": "5fd5bffa-c461-492a-a6ba-85dbc5e0f8e7",
             "input": {
               "mapping": {
-                "order_id": "=$flow.orderRecord.orderId",
-                "customer_id": "=$flow.orderRecord.customerId",
-                "customer_phone": "=$flow.orderRecord.customerPhone",
-                "currency": "=$flow.orderRecord.currency",
-                "subtotal_amount": "=$flow.orderRecord.subtotalAmount",
-                "discount_amount": "=$flow.orderRecord.discountAmount",
-                "tax_amount": "=$flow.orderRecord.taxAmount",
-                "grand_total": "=$flow.orderRecord.grandTotal",
-                "idempotency_key": "=$flow.orderRecord.idempotencyKey",
-                "correlation_id": "=$flow.orderRecord.correlationId"
+                "parameters": {
+                  "order_id": "=$flow.orderRecord.orderId",
+                  "customer_id": "=$flow.orderRecord.customerId",
+                  "customer_phone": "=$flow.orderRecord.customerPhone",
+                  "currency": "=$flow.orderRecord.currency",
+                  "tax_amount": "=$flow.orderRecord.taxAmount",
+                  "grand_total": "=$flow.orderRecord.grandTotal",
+                  "idempotency_key": "=$flow.orderRecord.idempotencyKey",
+                  "correlation_id": "=$flow.orderRecord.correlationId",
+                  "discount_amount": "=$flow.orderRecord.discountAmount",
+                  "subtotal_amount": "=$flow.orderRecord.subtotalAmount"
+                }
               }
             }
           },
           "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"correlation_id\":{\"type\":\"string\"},\"idempotency_key\":{\"type\":\"string\"},\"grand_total\":{\"type\":\"number\"},\"tax_amount\":{\"type\":\"number\"},\"discount_amount\":{\"type\":\"number\"},\"subtotal_amount\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"},\"customer_phone\":{\"type\":\"string\"},\"customer_id\":{\"type\":\"string\"},\"order_id\":{\"type\":\"string\"}}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"correlation_id\":{\"type\":\"string\"},\"idempotency_key\":{\"type\":\"string\"},\"grand_total\":{\"type\":\"number\"},\"tax_amount\":{\"type\":\"number\"},\"discount_amount\":{\"type\":\"number\"},\"subtotal_amount\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"},\"customer_phone\":{\"type\":\"string\"},\"customer_id\":{\"type\":\"string\"},\"order_id\":{\"type\":\"string\"}}}}}"
+              }
+            },
             "output": {
               "Output": {
                 "type": "json",
@@ -84,7 +174,10 @@
         "id": "InsertOrderItem",
         "name": "InsertOrderItem",
         "description": "This activity executes insert on a MySQL database",
+        "type": "iterator",
         "settings": {
+          "iterate": "=$flow.orderRecord.items",
+          "accumulate": false,
           "retryOnError": {
             "count": 0,
             "interval": 0
@@ -95,21 +188,79 @@
           "input": {
             "Connection": "conn://MySQLOrderDB.fgconn",
             "InsertStatement": "INSERT INTO order_items (order_id, line_no, sku, quantity, unit_price, line_total)\r\nVALUES (?order_id, ?line_no, ?sku, ?quantity, ?unit_price, ?line_total)",
-            "manualmode": false,
-            "Fields": "",
-            "State": "f1bed393-8b79-4412-9813-7a1a062541e1INSERT INTO order_items (order_id, line_no, sku, quantity, unit_price, line_total)\r\nVALUES (?order_id, ?line_no, ?sku, ?quantity, ?unit_price, ?line_total)",
+            "manualmode": true,
+            "Fields": [
+              {
+                "FieldName": "line_total",
+                "Type": "DECIMAL",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": ""
+              },
+              {
+                "FieldName": "unit_price",
+                "Type": "DECIMAL",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": ""
+              },
+              {
+                "FieldName": "quantity",
+                "Type": "INTEGER",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": ""
+              },
+              {
+                "FieldName": "sku",
+                "Type": "VARCHAR",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": ""
+              },
+              {
+                "FieldName": "order_id",
+                "Type": "VARCHAR",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": ""
+              },
+              {
+                "FieldName": "line_no",
+                "Type": "INTEGER",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": ""
+              }
+            ],
+            "State": "61088ce6-be9d-401c-9549-19cc16a81094",
             "input": {
               "mapping": {
-                "order_id": "=$flow.orderRecord.orderId",
-                "line_no": "=$loop[index] + 1",
-                "sku": "=$loop.sku",
-                "quantity": "=$loop.quantity",
-                "unit_price": "=$loop.unitPrice",
-                "line_total": "=$loop.lineTotal"
+                "parameters": {
+                  "order_id": "=$flow.orderRecord.orderId",
+                  "line_no": "=$iteration[index] + 1",
+                  "sku": "=$flow.orderRecord.items[$iteration[index]].sku",
+                  "quantity": "=$flow.orderRecord.items[$iteration[index]].quantity",
+                  "unit_price": "=$flow.orderRecord.items[$iteration[index]].unitPrice",
+                  "line_total": "=$flow.orderRecord.items[$iteration[index]].lineTotal"
+                }
               }
             }
           },
           "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"line_total\":{\"type\":\"number\"},\"unit_price\":{\"type\":\"number\"},\"quantity\":{\"type\":\"integer\"},\"sku\":{\"type\":\"string\"},\"order_id\":{\"type\":\"string\"},\"line_no\":{\"type\":\"integer\"}}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"line_total\":{\"type\":\"number\"},\"unit_price\":{\"type\":\"number\"},\"quantity\":{\"type\":\"integer\"},\"sku\":{\"type\":\"string\"},\"order_id\":{\"type\":\"string\"},\"line_no\":{\"type\":\"integer\"}}}}}"
+              }
+            },
             "output": {
               "Output": {
                 "type": "json",

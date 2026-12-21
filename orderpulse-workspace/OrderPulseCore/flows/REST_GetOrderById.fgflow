@@ -29,34 +29,48 @@
       {
         "id": 4,
         "from": "InitContext",
-        "to": "GetOrderSharedData",
+        "to": "QueryOrder",
         "type": "label",
-        "label": "InitContext to GetOrderSharedData"
+        "label": "InitContext to QueryOrder"
       },
       {
         "id": 5,
-        "from": "GetOrderSharedData",
-        "to": "Resp_FoundOrder",
-        "type": "expression",
-        "label": "GetOrderSharedData to Resp_FoundOrder",
-        "value": "isDefined($activity[GetOrderSharedData].output) && isDefined($activity[GetOrderSharedData].output.data)"
+        "from": "QueryOrder",
+        "to": "QueryOrderItems",
+        "type": "label",
+        "label": "QueryOrder to QueryOrderItems1"
       },
       {
         "id": 6,
+        "from": "QueryOrderItems",
+        "to": "BuildOrderDetail",
+        "type": "label",
+        "label": "QueryOrderItems to BuildOrderDetail"
+      },
+      {
+        "id": 7,
+        "from": "BuildOrderDetail",
+        "to": "Resp_FoundOrder",
+        "type": "label",
+        "label": "Mapper to Resp_FoundOrder"
+      },
+      {
+        "id": 8,
         "from": "Resp_FoundOrder",
         "to": "Return_FoundOrder",
         "type": "label",
         "label": "Resp_FoundOrder to Return"
       },
       {
-        "id": 7,
-        "from": "GetOrderSharedData",
+        "id": 9,
+        "from": "QueryOrder",
         "to": "Resp_NotFound",
-        "type": "exprOtherwise",
-        "label": "GetOrderSharedData to ConfigureHTTPResponse1"
+        "type": "expression",
+        "label": "QueryOrder to Resp_NotFound",
+        "value": "array.count($activity[QueryOrder].Output.records) == 0"
       },
       {
-        "id": 8,
+        "id": 10,
         "from": "Resp_NotFound",
         "to": "Return_NotFound",
         "type": "label",
@@ -178,33 +192,268 @@
         }
       },
       {
-        "id": "GetOrderSharedData",
-        "name": "GetOrderSharedData",
-        "description": "Enable sharing of data within or across flows in the application",
+        "id": "QueryOrder",
+        "name": "QueryOrder",
+        "description": "This activity executes query on a MySQL database",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
         "activity": {
-          "ref": "github.com/tibco/flogo-general/src/app/General/activity/shareddata",
-          "settings": {
-            "scope": "Application",
-            "operation": "GET",
-            "type": "object",
-            "objectSchema": "{\"type\":\"object\"}"
-          },
+          "ref": "github.com/tibco/wi-mysql/src/app/MySQL/activity/query",
           "input": {
-            "key": "=$activity[InitContext].output.orderId"
+            "Connection": "conn://MySQLOrderDB.fgconn",
+            "QueryName": "",
+            "Query": "SELECT order_id, customer_id, customer_phone, currency, subtotal_amount, discount_amount, tax_amount, grand_total, order_status, idempotency_key, correlation_id, DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%sZ') AS created_at\r\nFROM orders\r\nWHERE order_id = ?order_id",
+            "manualmode": true,
+            "Fields": [
+              {
+                "FieldName": "created_at",
+                "Type": "TIMESTAMP",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "correlation_id",
+                "Type": "VARCHAR",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "idempotency_key",
+                "Type": "VARCHAR",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "order_status",
+                "Type": "VARCHAR",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "grand_total",
+                "Type": "DECIMAL",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "tax_amount",
+                "Type": "DECIMAL",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "discount_amount",
+                "Type": "DECIMAL",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "subtotal_amount",
+                "Type": "DECIMAL",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "currency",
+                "Type": "VARCHAR",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "customer_phone",
+                "Type": "VARCHAR",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "customer_id",
+                "Type": "VARCHAR",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "order_id",
+                "Type": "VARCHAR",
+                "Selected": "true",
+                "Parameter": "true",
+                "isEditable": true
+              }
+            ],
+            "State": "7a9ee417-8836-4993-a653-9e244331e3f8",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "order_id": "=$activity[InitContext].output.orderId"
+                }
+              }
+            }
           },
           "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"order_id\":{\"type\":\"string\"}}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"order_id\":{\"type\":\"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"created_at\":{\"type\":\"string\",\"format\":\"time\"},\"correlation_id\":{\"type\":\"string\"},\"idempotency_key\":{\"type\":\"string\"},\"order_status\":{\"type\":\"string\"},\"grand_total\":{\"type\":\"number\"},\"tax_amount\":{\"type\":\"number\"},\"discount_amount\":{\"type\":\"number\"},\"subtotal_amount\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"},\"customer_phone\":{\"type\":\"string\"},\"customer_id\":{\"type\":\"string\"},\"order_id\":{\"type\":\"string\"}}}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"created_at\":{\"type\":\"string\",\"format\":\"time\"},\"correlation_id\":{\"type\":\"string\"},\"idempotency_key\":{\"type\":\"string\"},\"order_status\":{\"type\":\"string\"},\"grand_total\":{\"type\":\"number\"},\"tax_amount\":{\"type\":\"number\"},\"discount_amount\":{\"type\":\"number\"},\"subtotal_amount\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"},\"customer_phone\":{\"type\":\"string\"},\"customer_id\":{\"type\":\"string\"},\"order_id\":{\"type\":\"string\"}}}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "QueryOrderItems",
+        "name": "QueryOrderItems",
+        "description": "This activity executes query on a MySQL database",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "activity": {
+          "ref": "github.com/tibco/wi-mysql/src/app/MySQL/activity/query",
+          "input": {
+            "Connection": "conn://MySQLOrderDB.fgconn",
+            "QueryName": "",
+            "Query": "SELECT sku, quantity, unit_price, line_total FROM order_items WHERE order_id = ?order_id ORDER BY line_no;",
+            "manualmode": true,
+            "Fields": [
+              {
+                "FieldName": "line_total",
+                "Type": "DECIMAL",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "unit_price",
+                "Type": "DECIMAL",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "quantity",
+                "Type": "INTEGER",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "sku",
+                "Type": "VARCHAR",
+                "Selected": "true",
+                "Parameter": "",
+                "isEditable": true
+              },
+              {
+                "FieldName": "order_id",
+                "Type": "VARCHAR",
+                "Selected": "false",
+                "Parameter": "true",
+                "isEditable": true
+              }
+            ],
+            "State": "9826a50f-daf8-4740-9262-0dc8a7215038",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "order_id": "=$activity[InitContext].output.orderId"
+                }
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"order_id\":{\"type\":\"string\"}}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"order_id\":{\"type\":\"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"line_total\":{\"type\":\"number\"},\"unit_price\":{\"type\":\"number\"},\"quantity\":{\"type\":\"integer\"},\"sku\":{\"type\":\"string\"}}}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"line_total\":{\"type\":\"number\"},\"unit_price\":{\"type\":\"number\"},\"quantity\":{\"type\":\"integer\"},\"sku\":{\"type\":\"string\"}}}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "BuildOrderDetail",
+        "name": "BuildOrderDetail",
+        "description": "Mapper Activity",
+        "type": "iterator",
+        "settings": {
+          "iterate": "=$activity[QueryOrderItems].Output.records",
+          "accumulate": false
+        },
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/mapper",
+          "input": {
+            "input": {
+              "mapping": {
+                "orderId": "=$activity[QueryOrder].Output.records[0].order_id",
+                "customerId": "=$activity[QueryOrder].Output.records[0].customer_id",
+                "customerPhone": "=$activity[QueryOrder].Output.records[0].customer_phone",
+                "currency": "=$activity[QueryOrder].Output.records[0].currency",
+                "subtotalAmount": "=$activity[QueryOrder].Output.records[0].subtotal_amount",
+                "discountAmount": "=$activity[QueryOrder].Output.records[0].discount_amount",
+                "taxAmount": "=$activity[QueryOrder].Output.records[0].tax_amount",
+                "grandTotal": "=$activity[QueryOrder].Output.records[0].grand_total",
+                "orderStatus": "=$activity[QueryOrder].Output.records[0].order_status",
+                "idempotencyKey": "=$activity[QueryOrder].Output.records[0].idempotency_key",
+                "correlationId": "=$activity[QueryOrder].Output.records[0].correlation_id",
+                "createdAt": "=$activity[QueryOrder].Output.records[0].created_at",
+                "items": [
+                  {
+                    "sku": "=$iteration[value].sku",
+                    "quantity": "=$iteration[value].quantity",
+                    "lineTotal": "=$iteration[value].line_total",
+                    "unitPrice": "=$iteration[value].unit_price"
+                  }
+                ]
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\r\n  \"type\": \"object\",\r\n  \"required\": [\r\n    \"orderId\",\r\n    \"customerId\",\r\n    \"customerPhone\",\r\n    \"currency\",\r\n    \"items\",\r\n    \"subtotalAmount\",\r\n    \"discountAmount\",\r\n    \"taxAmount\",\r\n    \"grandTotal\",\r\n    \"orderStatus\",\r\n    \"idempotencyKey\",\r\n    \"correlationId\",\r\n    \"createdAt\"\r\n  ],\r\n  \"properties\": {\r\n    \"orderId\": { \"type\": \"string\" },\r\n    \"customerId\": { \"type\": \"string\" },\r\n    \"customerPhone\": { \"type\": \"string\" },\r\n    \"currency\": { \"type\": \"string\" },\r\n    \"items\": {\r\n      \"type\": \"array\",\r\n      \"items\": {\r\n        \"type\": \"object\",\r\n        \"required\": [\"sku\", \"quantity\", \"unitPrice\", \"lineTotal\"],\r\n        \"properties\": {\r\n          \"sku\": { \"type\": \"string\" },\r\n          \"quantity\": { \"type\": \"integer\" },\r\n          \"unitPrice\": { \"type\": \"number\" },\r\n          \"lineTotal\": { \"type\": \"number\" }\r\n        }\r\n      }\r\n    },\r\n    \"subtotalAmount\": { \"type\": \"number\" },\r\n    \"discountAmount\": { \"type\": \"number\" },\r\n    \"taxAmount\": { \"type\": \"number\" },\r\n    \"grandTotal\": { \"type\": \"number\" },\r\n    \"orderStatus\": { \"type\": \"string\" },\r\n    \"idempotencyKey\": { \"type\": \"string\" },\r\n    \"correlationId\": { \"type\": \"string\" },\r\n    \"createdAt\": { \"type\": \"string\", \"format\": \"date-time\" }\r\n  }\r\n}",
+                "fe_metadata": "{\r\n  \"type\": \"object\",\r\n  \"required\": [\r\n    \"orderId\",\r\n    \"customerId\",\r\n    \"customerPhone\",\r\n    \"currency\",\r\n    \"items\",\r\n    \"subtotalAmount\",\r\n    \"discountAmount\",\r\n    \"taxAmount\",\r\n    \"grandTotal\",\r\n    \"orderStatus\",\r\n    \"idempotencyKey\",\r\n    \"correlationId\",\r\n    \"createdAt\"\r\n  ],\r\n  \"properties\": {\r\n    \"orderId\": { \"type\": \"string\" },\r\n    \"customerId\": { \"type\": \"string\" },\r\n    \"customerPhone\": { \"type\": \"string\" },\r\n    \"currency\": { \"type\": \"string\" },\r\n    \"items\": {\r\n      \"type\": \"array\",\r\n      \"items\": {\r\n        \"type\": \"object\",\r\n        \"required\": [\"sku\", \"quantity\", \"unitPrice\", \"lineTotal\"],\r\n        \"properties\": {\r\n          \"sku\": { \"type\": \"string\" },\r\n          \"quantity\": { \"type\": \"integer\" },\r\n          \"unitPrice\": { \"type\": \"number\" },\r\n          \"lineTotal\": { \"type\": \"number\" }\r\n        }\r\n      }\r\n    },\r\n    \"subtotalAmount\": { \"type\": \"number\" },\r\n    \"discountAmount\": { \"type\": \"number\" },\r\n    \"taxAmount\": { \"type\": \"number\" },\r\n    \"grandTotal\": { \"type\": \"number\" },\r\n    \"orderStatus\": { \"type\": \"string\" },\r\n    \"idempotencyKey\": { \"type\": \"string\" },\r\n    \"correlationId\": { \"type\": \"string\" },\r\n    \"createdAt\": { \"type\": \"string\", \"format\": \"date-time\" }\r\n  }\r\n}"
+              }
+            },
             "output": {
               "output": {
                 "type": "json",
-                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"exist\":{\"type\":\"boolean\"},\"data\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\"}}}}}",
-                "fe_metadata": "{ \"exist\":false, \"data\":{\"type\":\"object\"}}"
-              }
-            },
-            "settings": {
-              "objectSchema": {
-                "type": "json",
-                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\"}}}",
-                "fe_metadata": "{\"type\":\"object\"}"
+                "value": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"orderId\",\n    \"customerId\",\n    \"customerPhone\",\n    \"currency\",\n    \"items\",\n    \"subtotalAmount\",\n    \"discountAmount\",\n    \"taxAmount\",\n    \"grandTotal\",\n    \"orderStatus\",\n    \"idempotencyKey\",\n    \"correlationId\",\n    \"createdAt\"\n  ],\n  \"properties\": {\n    \"orderId\": {\n      \"type\": \"string\"\n    },\n    \"customerId\": {\n      \"type\": \"string\"\n    },\n    \"customerPhone\": {\n      \"type\": \"string\"\n    },\n    \"currency\": {\n      \"type\": \"string\"\n    },\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"sku\",\n          \"quantity\",\n          \"unitPrice\",\n          \"lineTotal\"\n        ],\n        \"properties\": {\n          \"sku\": {\n            \"type\": \"string\"\n          },\n          \"quantity\": {\n            \"type\": \"integer\"\n          },\n          \"unitPrice\": {\n            \"type\": \"number\"\n          },\n          \"lineTotal\": {\n            \"type\": \"number\"\n          }\n        }\n      }\n    },\n    \"subtotalAmount\": {\n      \"type\": \"number\"\n    },\n    \"discountAmount\": {\n      \"type\": \"number\"\n    },\n    \"taxAmount\": {\n      \"type\": \"number\"\n    },\n    \"grandTotal\": {\n      \"type\": \"number\"\n    },\n    \"orderStatus\": {\n      \"type\": \"string\"\n    },\n    \"idempotencyKey\": {\n      \"type\": \"string\"\n    },\n    \"correlationId\": {\n      \"type\": \"string\"\n    },\n    \"createdAt\": {\n      \"type\": \"string\",\n      \"format\": \"date-time\"\n    }\n  }\n}",
+                "fe_metadata": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"orderId\",\n    \"customerId\",\n    \"customerPhone\",\n    \"currency\",\n    \"items\",\n    \"subtotalAmount\",\n    \"discountAmount\",\n    \"taxAmount\",\n    \"grandTotal\",\n    \"orderStatus\",\n    \"idempotencyKey\",\n    \"correlationId\",\n    \"createdAt\"\n  ],\n  \"properties\": {\n    \"orderId\": {\n      \"type\": \"string\"\n    },\n    \"customerId\": {\n      \"type\": \"string\"\n    },\n    \"customerPhone\": {\n      \"type\": \"string\"\n    },\n    \"currency\": {\n      \"type\": \"string\"\n    },\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"sku\",\n          \"quantity\",\n          \"unitPrice\",\n          \"lineTotal\"\n        ],\n        \"properties\": {\n          \"sku\": {\n            \"type\": \"string\"\n          },\n          \"quantity\": {\n            \"type\": \"integer\"\n          },\n          \"unitPrice\": {\n            \"type\": \"number\"\n          },\n          \"lineTotal\": {\n            \"type\": \"number\"\n          }\n        }\n      }\n    },\n    \"subtotalAmount\": {\n      \"type\": \"number\"\n    },\n    \"discountAmount\": {\n      \"type\": \"number\"\n    },\n    \"taxAmount\": {\n      \"type\": \"number\"\n    },\n    \"grandTotal\": {\n      \"type\": \"number\"\n    },\n    \"orderStatus\": {\n      \"type\": \"string\"\n    },\n    \"idempotencyKey\": {\n      \"type\": \"string\"\n    },\n    \"correlationId\": {\n      \"type\": \"string\"\n    },\n    \"createdAt\": {\n      \"type\": \"string\",\n      \"format\": \"date-time\"\n    }\n  }\n}"
               }
             }
           },
@@ -222,7 +471,10 @@
             "responsecode": "200",
             "input": {
               "mapping": {
-                "body": "=$activity[GetOrderSharedData].output"
+                "body": "=$activity[BuildOrderDetail].output",
+                "headers": {
+                  "X-Correlation-Id": "=$activity[InitContext].output.corrId"
+                }
               }
             }
           },
@@ -315,7 +567,7 @@
         }
       }
     ],
-    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjAsInkiOjE0OH0sIkluaXRDb250ZXh0Ijp7IngiOjY3LCJ5IjozMjF9LCJSZXNwX1NlZWRlZE9yZGVyIjp7IngiOjI2NywieSI6NTY4fSwiUmV0dXJuX1NlZWRlZE9yZGVyIjp7IngiOjQ5MywieSI6NTcxfSwiR2V0T3JkZXJTaGFyZWREYXRhIjp7IngiOjI3NiwieSI6MTE1fSwiUmVzcF9Gb3VuZE9yZGVyIjp7IngiOjU1OSwieSI6MTA4fSwiUmV0dXJuX0ZvdW5kT3JkZXIiOnsieCI6ODM2LCJ5IjoxMDl9LCJSZXNwX05vdEZvdW5kIjp7IngiOjU2NCwieSI6Mjg5fSwiUmV0dXJuX05vdEZvdW5kIjp7IngiOjg0MSwieSI6MjkzfX0=",
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjAsInkiOjE0OH0sIkluaXRDb250ZXh0Ijp7IngiOjY3LCJ5IjozMjF9LCJSZXNwX1NlZWRlZE9yZGVyIjp7IngiOjI4NCwieSI6NjQyfSwiUmV0dXJuX1NlZWRlZE9yZGVyIjp7IngiOjcyMCwieSI6NTcwfSwiUXVlcnlPcmRlciI6eyJ4IjoxMTQsInkiOjI5fSwiUXVlcnlPcmRlckl0ZW1zIjp7IngiOjQ0NywieSI6MjAzfSwiQnVpbGRPcmRlckRldGFpbCI6eyJ4Ijo2NzIsInkiOjI3Mn0sIlJlc3BfRm91bmRPcmRlciI6eyJ4Ijo4NzYsInkiOjI3NX0sIlJldHVybl9Gb3VuZE9yZGVyIjp7IngiOjEwNTksInkiOjQwNH0sIlJlc3BfTm90Rm91bmQiOnsieCI6MzU3LCJ5IjozNjZ9LCJSZXR1cm5fTm90Rm91bmQiOnsieCI6NzU5LCJ5Ijo0MTh9fQ==",
     "errorHandler": {
       "tasks": [
         {
@@ -376,7 +628,7 @@
       ],
       "links": [
         {
-          "id": 9,
+          "id": 11,
           "from": "ErrHTTPResponse",
           "to": "ErrReturn",
           "type": "label",
@@ -502,11 +754,11 @@
     "github.com/tibco/flogo-general/src/app/General/activity/mapper",
     "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
     "github.com/project-flogo/contrib/activity/actreturn",
-    "github.com/tibco/flogo-general/src/app/General/activity/shareddata",
+    "github.com/tibco/wi-mysql/src/app/MySQL/activity/query",
     "github.com/project-flogo/contrib/function/coerce",
     "github.com/project-flogo/contrib/function/string",
     "github.com/project-flogo/contrib/function/utils",
     "github.com/project-flogo/contrib/function/array"
   ],
-  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5NiIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5NiIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfSx7InJlZiI6ImdpdGh1Yi5jb20vdGliY28vd2ktbXlzcWwvc3JjL2FwcC9NeVNRTCIsImlkIjoiTXlTUUwiLCJ2ZXJzaW9uIjoiMy40LjciLCJ0YWciOiIzLjQuNy1iMDUiLCJuYW1lIjoiT3JhY2xlIE15U1FMIiwiczNsb2NhdGlvbiI6IlRpYmNvL015U1FMIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZX1d"
 }

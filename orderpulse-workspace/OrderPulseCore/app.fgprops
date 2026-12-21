@@ -50,6 +50,18 @@
       {
         "name": "REDIS_PASSWORD",
         "type": "string"
+      },
+      {
+        "name": "AMQP_URI",
+        "type": "string"
+      },
+      {
+        "name": "AMQP_HOST",
+        "type": "string"
+      },
+      {
+        "name": "AMQP_PASSWORD",
+        "type": "string"
       }
     ],
     "profiles": {
@@ -61,11 +73,14 @@
         "DB_PORT": "3306 ",
         "DB_NAME": "orderpulse",
         "DB_USER": "root",
-        "DB_PASSWORD": "SECRET:C6HUZ/NQemCQVxI2xlmm0X5CKSlo",
+        "DB_PASSWORD": "SECRET:e1z4N/to5pkIeXhBde+I5uMeF73l",
         "REDIS_HOST": "neoquiet-upgraded-spotless-32511.db.redis.io",
         "REDIS_PORT": 19720,
         "REDIS_USERNAME": "default",
-        "REDIS_PASSWORD": "SECRET:Fw44kO98H0P4lFM0LW6se6aer7vnrLKnYRGmiY+4Ow+GA3kCctF7hzhO49DS5HPa"
+        "REDIS_PASSWORD": "SECRET:Z0gl8sgrSC2erHbbqevNNWDgjqSzB+kxClnx5TXWsiA8+0j9X5XIjOtQgggwMfCq",
+        "AMQP_URI": "amqps://gfobsxkp:5BfvPjKZQ4vK5juUwne7DKWdGki8fXme@puffin.rmq2.cloudamqp.com/gfobsxkp",
+        "AMQP_HOST": "puffin-01.rmq2.cloudamqp.com",
+        "AMQP_PASSWORD": "SECRET:LOny29Aypt/rMzI5rehFq8yR+07SVte2dI3xCIyV0oHsQzWJ13OjNpDfOU/yZ1Kf"
       }
     }
   }

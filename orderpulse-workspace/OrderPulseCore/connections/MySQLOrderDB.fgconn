@@ -14,7 +14,7 @@
       "port": 3306,
       "databaseName": "=$property[\"DB_NAME\"]",
       "user": "=$property[\"DB_USER\"]",
-      "password": "SECRET:kRjgtwDBythsL5FNFpNf++kp3r9k",
+      "password": "SECRET:crZC1pJrzzAJ2FvDSycvFV+x609i",
       "maxopenconnection": 0,
       "maxidleconnection": 2,
       "connmaxlifetime": 0,
