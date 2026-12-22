@@ -10,7 +10,7 @@
     "settings": {
       "name": "",
       "description": "AMQP client configuration",
-      "amqpVersion": "AMQP 1.0",
+      "amqpVersion": "AMQP 0-9-1",
       "host": "=$property[\"AMQP_HOST\"]",
       "port": 5672,
       "vhost": "/gfobsxkp",

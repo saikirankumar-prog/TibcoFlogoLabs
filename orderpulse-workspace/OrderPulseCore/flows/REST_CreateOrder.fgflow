@@ -63,12 +63,19 @@
       {
         "id": 9,
         "from": "SaveIdempotencyCache",
-        "to": "Return",
+        "to": "PublishOrderConfirmed",
         "type": "label",
-        "label": "RedisCommand to Return"
+        "label": "SaveIdempotencyCache to AMQPSendMessage"
       },
       {
         "id": 10,
+        "from": "PublishOrderConfirmed",
+        "to": "Return",
+        "type": "label",
+        "label": "AMQPSendMessage to Return"
+      },
+      {
+        "id": 11,
         "from": "CheckIdempotencyCache",
         "to": "ParseJSON",
         "type": "expression",
@@ -76,14 +83,14 @@
         "value": "isDefined($activity[CheckIdempotencyCache].Output.GETResponse) && string.length(string.trim(coerce.toString($activity[CheckIdempotencyCache].Output.GETResponse), \" \")) > 0"
       },
       {
-        "id": 11,
+        "id": 12,
         "from": "ParseJSON",
         "to": "Return_Replay",
         "type": "label",
         "label": "ParseJSON to Return1"
       },
       {
-        "id": 12,
+        "id": 13,
         "from": "InitContext",
         "to": "Return_ValidationError",
         "type": "expression",
@@ -91,7 +98,7 @@
         "value": "string.length($activity[InitContext].output.idempotencyKey) > 0 && (string.length(string.trim(coerce.toString($flow.body.customerId), \" \")) == 0 || array.count($flow.body.items) == 0)"
       },
       {
-        "id": 13,
+        "id": 14,
         "from": "InitContext",
         "to": "Return_HeaderMissing",
         "type": "expression",
@@ -301,31 +308,34 @@
                 "customerId": "=$flow.body.customerId",
                 "customerPhone": "=$flow.body.customerPhone",
                 "currency": "=$activity[ComputeOrderLines].output.currency",
-                "items": "=$activity[ComputeOrderLines].output.items",
                 "subtotalAmount": "=$activity[ComputeTotals].output.subtotalAmount",
                 "discountAmount": "=$activity[ComputeDiscount].output.discountAmount",
                 "taxAmount": "=math.round(($activity[ComputeTotals].output.subtotalAmount - $activity[ComputeDiscount].output.discountAmount) * 0.18 * 100) / 100",
                 "grandTotal": "=math.round(($activity[ComputeTotals].output.subtotalAmount - $activity[ComputeDiscount].output.discountAmount + (math.round(($activity[ComputeTotals].output.subtotalAmount - $activity[ComputeDiscount].output.discountAmount) * 0.18 * 100) / 100)) * 100) / 100",
                 "orderStatus": "CREATED",
                 "idempotencyKey": "=$activity[InitContext].output.idempotencyKey",
-                "correlationId": "=$activity[InitContext].output.corrId",
-                "createdAt": "=$activity[ComputeOrderLines].output.createdAt"
+                "items": {
+                  "@foreach($activity[ComputeOrderLines].output.items,items)": {
+                    "sku": "=$loop[items].sku",
+                    "quantity": "=$loop[items].quantity",
+                    "unitPrice": "=$loop[items].unitPrice",
+                    "lineTotal": "=$loop[items].lineTotal"
+                  }
+                },
+                "createdAt": "=$activity[ComputeOrderLines].output.createdAt",
+                "correlationId": "=$activity[InitContext].output.corrId"
               }
             }
           },
           "schemas": {
             "input": {
-              "input": {
-                "type": "json",
-                "value": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"orderRecord\": { \"type\": \"object\" }\n  }\n}",
-                "fe_metadata": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"orderRecord\": { \"type\": \"object\" }\n  }\n}"
-              }
+              "input": "schema://OrderReceipt.json"
             },
             "output": {
               "output": {
                 "type": "json",
-                "value": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"orderRecord\": {\n      \"type\": \"object\"\n    }\n  }\n}",
-                "fe_metadata": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"orderRecord\": {\n      \"type\": \"object\"\n    }\n  }\n}"
+                "value": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"orderId\",\n    \"customerId\",\n    \"customerPhone\",\n    \"currency\",\n    \"items\",\n    \"subtotalAmount\",\n    \"discountAmount\",\n    \"taxAmount\",\n    \"grandTotal\",\n    \"orderStatus\",\n    \"idempotencyKey\",\n    \"correlationId\",\n    \"createdAt\"\n  ],\n  \"properties\": {\n    \"orderId\": {\n      \"type\": \"string\"\n    },\n    \"customerId\": {\n      \"type\": \"string\"\n    },\n    \"customerPhone\": {\n      \"type\": \"string\"\n    },\n    \"currency\": {\n      \"type\": \"string\"\n    },\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"sku\",\n          \"quantity\",\n          \"unitPrice\",\n          \"lineTotal\"\n        ],\n        \"properties\": {\n          \"sku\": {\n            \"type\": \"string\"\n          },\n          \"quantity\": {\n            \"type\": \"integer\"\n          },\n          \"unitPrice\": {\n            \"type\": \"number\"\n          },\n          \"lineTotal\": {\n            \"type\": \"number\"\n          }\n        }\n      }\n    },\n    \"subtotalAmount\": {\n      \"type\": \"number\"\n    },\n    \"discountAmount\": {\n      \"type\": \"number\"\n    },\n    \"taxAmount\": {\n      \"type\": \"number\"\n    },\n    \"grandTotal\": {\n      \"type\": \"number\"\n    },\n    \"orderStatus\": {\n      \"type\": \"string\"\n    },\n    \"idempotencyKey\": {\n      \"type\": \"string\"\n    },\n    \"correlationId\": {\n      \"type\": \"string\"\n    },\n    \"createdAt\": {\n      \"type\": \"string\",\n      \"format\": \"date-time\"\n    }\n  }\n}",
+                "fe_metadata": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"orderId\",\n    \"customerId\",\n    \"customerPhone\",\n    \"currency\",\n    \"items\",\n    \"subtotalAmount\",\n    \"discountAmount\",\n    \"taxAmount\",\n    \"grandTotal\",\n    \"orderStatus\",\n    \"idempotencyKey\",\n    \"correlationId\",\n    \"createdAt\"\n  ],\n  \"properties\": {\n    \"orderId\": {\n      \"type\": \"string\"\n    },\n    \"customerId\": {\n      \"type\": \"string\"\n    },\n    \"customerPhone\": {\n      \"type\": \"string\"\n    },\n    \"currency\": {\n      \"type\": \"string\"\n    },\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"sku\",\n          \"quantity\",\n          \"unitPrice\",\n          \"lineTotal\"\n        ],\n        \"properties\": {\n          \"sku\": {\n            \"type\": \"string\"\n          },\n          \"quantity\": {\n            \"type\": \"integer\"\n          },\n          \"unitPrice\": {\n            \"type\": \"number\"\n          },\n          \"lineTotal\": {\n            \"type\": \"number\"\n          }\n        }\n      }\n    },\n    \"subtotalAmount\": {\n      \"type\": \"number\"\n    },\n    \"discountAmount\": {\n      \"type\": \"number\"\n    },\n    \"taxAmount\": {\n      \"type\": \"number\"\n    },\n    \"grandTotal\": {\n      \"type\": \"number\"\n    },\n    \"orderStatus\": {\n      \"type\": \"string\"\n    },\n    \"idempotencyKey\": {\n      \"type\": \"string\"\n    },\n    \"correlationId\": {\n      \"type\": \"string\"\n    },\n    \"createdAt\": {\n      \"type\": \"string\",\n      \"format\": \"date-time\"\n    }\n  }\n}"
               }
             }
           },
@@ -417,6 +427,51 @@
         }
       },
       {
+        "id": "PublishOrderConfirmed",
+        "name": "PublishOrderConfirmed",
+        "description": "AMQP Send Message activity used to publish messages to an exchange",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "activity": {
+          "ref": "github.com/tibco/flogo-amqp-connector/src/app/AMQP/activity/sendmessage",
+          "settings": {
+            "Connection": "conn://OrderEventsAMQP.fgconn",
+            "entityType": "Queue",
+            "entityName": "orderpulse.events",
+            "exchangeType": "Direct",
+            "exchangeName": "orderpulse.events",
+            "routingKey": "orders.confirmed",
+            "messageType": "TextMessage",
+            "ensureDelivery": true
+          },
+          "input": {
+            "body": "=string.concat(\"{\\\"orderId\\\":\\\"\", $activity[BuildOrderRecord].output.orderId, \"\\\",\\\"corrId\\\":\\\"\", $activity[InitContext].output.corrId, \"\\\",\\\"grandTotal\\\":\", coerce.toString($activity[BuildOrderRecord].output.grandTotal), \"}\")"
+          },
+          "output": {
+            "sendResult": false
+          },
+          "schemas": {
+            "input": {
+              "messageProperties": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"deliveryMode\":{\"type\":\"string\",\"enum\":[\"Persistent\",\"Non-persistent\"]},\"messageID\":{\"type\":\"string\"},\"expiration\":{\"type\":\"integer\",\"minimum\":0},\"priority\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"type\":{\"type\":\"string\"},\"contentType\":{\"type\":\"string\"}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"deliveryMode\":{\"type\":\"string\",\"enum\":[\"Persistent\",\"Non-persistent\"]},\"messageID\":{\"type\":\"string\"},\"expiration\":{\"type\":\"integer\",\"minimum\":0},\"priority\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"type\":{\"type\":\"string\"},\"contentType\":{\"type\":\"string\"}}}"
+              },
+              "userProperties": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"property\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"type\":{\"type\":\"string\",\"enum\":[\"string\",\"number\",\"boolean\"]},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"property\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"type\":{\"type\":\"string\",\"enum\":[\"string\",\"number\",\"boolean\"]},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
         "id": "Return",
         "name": "Return",
         "description": "Simple Return Activity",
@@ -443,7 +498,13 @@
           "input": {
             "validate": false,
             "jsonString": "=$activity[CheckIdempotencyCache].Output.GETResponse"
-          }
+          },
+          "schemas": {
+            "output": {
+              "jsonObject": "schema://OrderReceipt.json"
+            }
+          },
+          "feSchemaMap": {}
         }
       },
       {
@@ -457,7 +518,8 @@
               "code": 200,
               "responseBody": {
                 "mapping": {
-                  "body": "=json.set(json.set(coerce.toObject(\"{}\"), \"X-Correlation-Id\", $activity[InitContext].output.corrId), \"X-Idempotent-Replay\", \"true\")"
+                  "body": "=$activity[ParseJSON].jsonObject",
+                  "headers": "=json.set(json.set(coerce.toObject(\"{}\"), \"X-Correlation-Id\", $activity[InitContext].output.corrId), \"X-Idempotent-Replay\", \"true\")"
                 }
               }
             }
@@ -519,7 +581,7 @@
         }
       }
     ],
-    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjIwLCJ5Ijo3Nn0sIkluaXRDb250ZXh0Ijp7IngiOjE4LCJ5IjozNTJ9LCJDaGVja0lkZW1wb3RlbmN5Q2FjaGUiOnsieCI6MTkwLCJ5IjoxOTh9LCJDb21wdXRlT3JkZXJMaW5lcyI6eyJ4IjozNzYsInkiOjU5fSwiQ29tcHV0ZVRvdGFscyI6eyJ4Ijo1OTUsInkiOjU2fSwiQ29tcHV0ZURpc2NvdW50Ijp7IngiOjgwNywieSI6NjF9LCJCdWlsZE9yZGVyUmVjb3JkIjp7IngiOjEwMDYsInkiOjY1fSwiU3RhcnRhU3ViRmxvdyI6eyJ4IjoxMDIxLCJ5IjoyNDR9LCJTYXZlSWRlbXBvdGVuY3lDYWNoZSI6eyJ4IjoxMDMwLCJ5Ijo0NjV9LCJSZXR1cm4iOnsieCI6MTAzMywieSI6NjU4fSwiUGFyc2VKU09OIjp7IngiOjQxNiwieSI6NDYzfSwiUmV0dXJuX1JlcGxheSI6eyJ4Ijo2MjIsInkiOjQ2Mn0sIlJldHVybl9WYWxpZGF0aW9uRXJyb3IiOnsieCI6MzA2LCJ5Ijo2NTZ9LCJSZXR1cm5fSGVhZGVyTWlzc2luZyI6eyJ4Ijo0NywieSI6NjQwfX0=",
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjIwLCJ5Ijo3Nn0sIkluaXRDb250ZXh0Ijp7IngiOjE4LCJ5IjozNTJ9LCJDaGVja0lkZW1wb3RlbmN5Q2FjaGUiOnsieCI6MTkwLCJ5IjoxOTh9LCJDb21wdXRlT3JkZXJMaW5lcyI6eyJ4IjozNzYsInkiOjU5fSwiQ29tcHV0ZVRvdGFscyI6eyJ4Ijo1OTUsInkiOjU2fSwiQ29tcHV0ZURpc2NvdW50Ijp7IngiOjgwNywieSI6NjF9LCJCdWlsZE9yZGVyUmVjb3JkIjp7IngiOjEwMDYsInkiOjY1fSwiU3RhcnRhU3ViRmxvdyI6eyJ4IjoxMDIxLCJ5IjoyNDR9LCJTYXZlSWRlbXBvdGVuY3lDYWNoZSI6eyJ4IjoxMDMwLCJ5Ijo0NjV9LCJQdWJsaXNoT3JkZXJDb25maXJtZWQiOnsieCI6NzQ1LCJ5Ijo2NjF9LCJSZXR1cm4iOnsieCI6MTAzMywieSI6NjU4fSwiUGFyc2VKU09OIjp7IngiOjM4MywieSI6MzM0fSwiUmV0dXJuX1JlcGxheSI6eyJ4Ijo2MjIsInkiOjQ2Mn0sIlJldHVybl9WYWxpZGF0aW9uRXJyb3IiOnsieCI6MzA2LCJ5Ijo2NTZ9LCJSZXR1cm5fSGVhZGVyTWlzc2luZyI6eyJ4Ijo0NywieSI6NjQwfX0=",
     "errorHandler": {
       "tasks": [
         {
@@ -648,7 +710,7 @@
       ],
       "links": [
         {
-          "id": 14,
+          "id": 15,
           "from": "ErrorRouter",
           "to": "Resp_TxRollback",
           "type": "expression",
@@ -656,28 +718,28 @@
           "value": "string.contains($error.message, \"3819\") || string.contains($error.message, \"chk_order_items\") || string.contains($error.message, \"1062\")"
         },
         {
-          "id": 15,
+          "id": 16,
           "from": "Resp_TxRollback",
           "to": "Return_TxRollback",
           "type": "label",
           "label": "Resp_TxRollback to Return1"
         },
         {
-          "id": 16,
+          "id": 17,
           "from": "ErrorRouter",
           "to": "ErrHTTPResponse",
           "type": "label",
           "label": "ErrorRouter to ErrHTTPResponse"
         },
         {
-          "id": 17,
+          "id": 18,
           "from": "ErrHTTPResponse",
           "to": "ErrReturn",
           "type": "label",
           "label": "ConfigureHTTPResponse to Return1"
         }
       ],
-      "fe_metadata": "eyJFcnJvclJvdXRlciI6eyJ4IjoyNTQsInkiOjEwNH0sIlJlc3BfVHhSb2xsYmFjayI6eyJ4Ijo1NDYsInkiOjI3N30sIlJldHVybl9UeFJvbGxiYWNrIjp7IngiOjgzMiwieSI6MjgwfSwiRXJySFRUUFJlc3BvbnNlIjp7IngiOjU0MiwieSI6MTA0fSwiRXJyUmV0dXJuIjp7IngiOjgzMCwieSI6MTA4fX0="
+      "fe_metadata": "eyJFcnJvclJvdXRlciI6eyJ4IjozMDYsInkiOjEwM30sIlJlc3BfVHhSb2xsYmFjayI6eyJ4Ijo1NTEsInkiOjM4N30sIlJldHVybl9UeFJvbGxiYWNrIjp7IngiOjg0OCwieSI6MzkwfSwiRXJySFRUUFJlc3BvbnNlIjp7IngiOjU0MiwieSI6MTA0fSwiRXJyUmV0dXJuIjp7IngiOjgzMCwieSI6MTA4fX0="
     },
     "metadata": {
       "input": [
@@ -738,7 +800,8 @@
             "code": "=$.code",
             "responseBody": {
               "mapping": {
-                "body": "=$.responseBody.body"
+                "body": "=$.responseBody.body",
+                "headers": "=$.responseBody.headers"
               }
             }
           }
@@ -792,7 +855,15 @@
           "OutputValidation": false
         }
       }
-    ]
+    ],
+    "fe_cachedSchemas": {
+      "OrderReceipt.json": {
+        "id": "OrderReceipt.json",
+        "name": "OrderReceipt.json",
+        "type": "json",
+        "value": "{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}"
+      }
+    }
   },
   "imports": [
     "github.com/project-flogo/flow",
@@ -800,6 +871,7 @@
     "github.com/tibco/flogo-general/src/app/General/activity/mapper",
     "github.com/tibco/wi-redis/src/app/Redis/activity/rediscommand",
     "github.com/project-flogo/flow/activity/subflow",
+    "github.com/tibco/flogo-amqp-connector/src/app/AMQP/activity/sendmessage",
     "github.com/project-flogo/contrib/activity/actreturn",
     "github.com/tibco/flogo-general/src/app/General/activity/parsejson",
     "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
@@ -811,5 +883,5 @@
     "github.com/project-flogo/contrib/function/math",
     "github.com/project-flogo/contrib/function/json"
   ],
-  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5NiIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfSx7InJlZiI6ImdpdGh1Yi5jb20vdGliY28vd2ktcmVkaXMvc3JjL2FwcC9SZWRpcyIsImlkIjoiUmVkaXMiLCJ2ZXJzaW9uIjoiMy4zLjIiLCJ0YWciOiIzLjMuMi1iMDEtdjMtbWFpbiIsIm5hbWUiOiJSZWRpcyIsInMzbG9jYXRpb24iOiJUaWJjby9SZWRpcyIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2V9XQ=="
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5NiIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfSx7InJlZiI6ImdpdGh1Yi5jb20vdGliY28vd2ktcmVkaXMvc3JjL2FwcC9SZWRpcyIsImlkIjoiUmVkaXMiLCJ2ZXJzaW9uIjoiMy4zLjIiLCJ0YWciOiIzLjMuMi1iMDEtdjMtbWFpbiIsIm5hbWUiOiJSZWRpcyIsInMzbG9jYXRpb24iOiJUaWJjby9SZWRpcyIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2V9LHsicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1hbXFwLWNvbm5lY3Rvci9zcmMvYXBwL0FNUVAiLCJpZCI6IkFNUVAiLCJ2ZXJzaW9uIjoiMy4wLjAiLCJ0YWciOiIzLjAuMC1iMjQiLCJuYW1lIjoiQU1RUCIsInMzbG9jYXRpb24iOiJUaWJjby9BTVFQIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZX1d"
 }

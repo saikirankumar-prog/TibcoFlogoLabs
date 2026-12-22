@@ -1,0 +1,45 @@
+{
+  "type": "object",
+  "required": [
+    "orderId",
+    "customerId",
+    "customerPhone",
+    "currency",
+    "items",
+    "subtotalAmount",
+    "discountAmount",
+    "taxAmount",
+    "grandTotal",
+    "orderStatus",
+    "idempotencyKey",
+    "correlationId",
+    "createdAt"
+  ],
+  "properties": {
+    "orderId": { "type": "string" },
+    "customerId": { "type": "string" },
+    "customerPhone": { "type": "string" },
+    "currency": { "type": "string" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sku", "quantity", "unitPrice", "lineTotal"],
+        "properties": {
+          "sku": { "type": "string" },
+          "quantity": { "type": "integer" },
+          "unitPrice": { "type": "number" },
+          "lineTotal": { "type": "number" }
+        }
+      }
+    },
+    "subtotalAmount": { "type": "number" },
+    "discountAmount": { "type": "number" },
+    "taxAmount": { "type": "number" },
+    "grandTotal": { "type": "number" },
+    "orderStatus": { "type": "string" },
+    "idempotencyKey": { "type": "string" },
+    "correlationId": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

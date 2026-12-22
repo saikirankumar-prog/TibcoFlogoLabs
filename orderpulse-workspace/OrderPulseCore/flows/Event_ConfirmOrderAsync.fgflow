@@ -1,0 +1,380 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "Event_ConfirmOrderAsync",
+    "description": "",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "ParseEvent",
+        "type": "label",
+        "label": "StartActivity to ParseJSON"
+      },
+      {
+        "id": 2,
+        "from": "ParseEvent",
+        "to": "AcquireEventLock",
+        "type": "label",
+        "label": "ParseEvent to RedisCommand"
+      },
+      {
+        "id": 3,
+        "from": "AcquireEventLock",
+        "to": "LogSkip",
+        "type": "expression",
+        "label": "AcquireEventLock to LogMessage",
+        "value": "$activity[AcquireEventLock].Output.SETNXResponse == 0"
+      },
+      {
+        "id": 4,
+        "from": "LogSkip",
+        "to": "AckSkip",
+        "type": "label",
+        "label": "LogMessage to AMQPAcknowledge"
+      },
+      {
+        "id": 5,
+        "from": "AcquireEventLock",
+        "to": "ConfirmOrderStatus",
+        "type": "expression",
+        "label": "AcquireEventLock to ConfirmOrderStatus",
+        "value": "$activity[AcquireEventLock].Output.SETNXResponse == 1"
+      },
+      {
+        "id": 6,
+        "from": "ConfirmOrderStatus",
+        "to": "InsertAuditEvent",
+        "type": "label",
+        "label": "MySQLUpdate to MySQLInsert"
+      },
+      {
+        "id": 7,
+        "from": "InsertAuditEvent",
+        "to": "AckConfirmed",
+        "type": "label",
+        "label": "MySQLInsert to AMQPAcknowledge1"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "id": "ParseEvent",
+        "name": "ParseEvent",
+        "description": "Parses JSON string into JSON object",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/parsejson",
+          "input": {
+            "validate": false,
+            "jsonString": "=$flow.body"
+          },
+          "schemas": {
+            "output": {
+              "jsonObject": {
+                "type": "json",
+                "value": "{\r\n  \"type\": \"object\",\r\n  \"required\": [\"orderId\", \"corrId\", \"grandTotal\"],\r\n  \"properties\": {\r\n    \"orderId\": { \"type\": \"string\" },\r\n    \"corrId\": { \"type\": \"string\" },\r\n    \"grandTotal\": { \"type\": \"number\" }\r\n  }\r\n}",
+                "fe_metadata": "{\r\n  \"type\": \"object\",\r\n  \"required\": [\"orderId\", \"corrId\", \"grandTotal\"],\r\n  \"properties\": {\r\n    \"orderId\": { \"type\": \"string\" },\r\n    \"corrId\": { \"type\": \"string\" },\r\n    \"grandTotal\": { \"type\": \"number\" }\r\n  }\r\n}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "AcquireEventLock",
+        "name": "AcquireEventLock",
+        "description": "Redis Query activity",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "activity": {
+          "ref": "github.com/tibco/wi-redis/src/app/Redis/activity/rediscommand",
+          "input": {
+            "Connection": "conn://RedisIdempotency.fgconn",
+            "Group": "Strings",
+            "Command": "SETNX",
+            "input": {
+              "mapping": {
+                "key": "=string.concat(\"lock:event:\", $activity[ParseEvent].jsonObject.orderId)",
+                "value": "=$activity[ParseEvent].jsonObject.corrId"
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"type\":\"object\",\"properties\":{\"key\":{\"required\":true,\"type\":\"string\"},\"value\":{\"required\":true,\"type\":\"string\"},\"DatabaseIndex\":{\"required\":false,\"type\":\"integer\"}},\"required\":[\"key\",\"value\"]}",
+                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"key\":{\"required\":true,\"type\":\"string\"},\"value\":{\"required\":true,\"type\":\"string\"},\"DatabaseIndex\":{\"required\":false,\"type\":\"integer\"}},\"required\":[\"key\",\"value\"]}"
+              }
+            },
+            "output": {
+              "Output": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"SETNXResponse\":{\"$id\":\"/properties/result\",\"type\":\"integer\",\"title\":\"The Result Schema \",\"default\":\"\",\"examples\":[1]}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"SETNXResponse\":{\"$id\":\"/properties/result\",\"type\":\"integer\",\"title\":\"The Result Schema \",\"default\":\"\",\"examples\":[1]}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "LogSkip",
+        "name": "LogSkip",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "message": "=string.concat(\"IDEMPOTENT_SKIP orderId=\", $activity[ParseEvent].jsonObject.orderId, \" corrId=\", $activity[ParseEvent].jsonObject.corrId)",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "AckSkip",
+        "name": "AckSkip",
+        "description": "AMQP acknowledge activity acknowledges message in client acknowledgement mode",
+        "activity": {
+          "ref": "github.com/tibco/flogo-amqp-connector/src/app/AMQP/activity/acknowledge"
+        }
+      },
+      {
+        "id": "ConfirmOrderStatus",
+        "name": "ConfirmOrderStatus",
+        "description": "This activity executes update on a MySQL database",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "activity": {
+          "ref": "github.com/tibco/wi-mysql/src/app/MySQL/activity/update",
+          "input": {
+            "Connection": "conn://MySQLOrderDB.fgconn",
+            "UpdateStatement": "UPDATE orders SET order_status = 'CONFIRMED' WHERE order_id = ?order_id",
+            "manualmode": true,
+            "Fields": [
+              {
+                "FieldName": "order_id",
+                "Type": "VARCHAR",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true
+              }
+            ],
+            "State": "0aa3a497-abe6-4d93-beef-d68fbfdc152a",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "order_id": "=$activity[ParseEvent].jsonObject.orderId"
+                }
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"order_id\":{\"type\":\"string\"}}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"order_id\":{\"type\":\"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "type": "json",
+                "value": "{\"type\":\"object\",\"properties\":{\"rowsAffected\":{\"type\":\"int\"}}}",
+                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"rowsAffected\":{\"type\":\"int\"}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "InsertAuditEvent",
+        "name": "InsertAuditEvent",
+        "description": "This activity executes insert on a MySQL database",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "activity": {
+          "ref": "github.com/tibco/wi-mysql/src/app/MySQL/activity/insert",
+          "input": {
+            "Connection": "conn://MySQLOrderDB.fgconn",
+            "InsertStatement": "INSERT INTO order_audit_events (order_id, event_type, correlation_id) VALUES (?order_id, 'ORDER_CONFIRMED', ?correlation_id)",
+            "manualmode": true,
+            "Fields": [
+              {
+                "FieldName": "correlation_id",
+                "Type": "VARCHAR",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": ""
+              },
+              {
+                "FieldName": "order_id",
+                "Type": "VARCHAR",
+                "Selected": "",
+                "Parameter": "true",
+                "isEditable": true,
+                "Value": ""
+              }
+            ],
+            "State": "60f8bf1e-b8e9-4fed-b692-e954737f48b3",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "order_id": "=$activity[ParseEvent].jsonObject.orderId",
+                  "correlation_id": "=$activity[ParseEvent].jsonObject.corrId"
+                }
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"correlation_id\":{\"type\":\"string\"},\"order_id\":{\"type\":\"string\"}}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"correlation_id\":{\"type\":\"string\"},\"order_id\":{\"type\":\"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "type": "json",
+                "value": "{\"type\":\"object\",\"properties\":{\"rowsAffected\":{\"type\":\"int\"},\"lastInsertId\":{\"type\":\"int\"}}}",
+                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"rowsAffected\":{\"type\":\"int\"},\"lastInsertId\":{\"type\":\"int\"}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "AckConfirmed",
+        "name": "AckConfirmed",
+        "description": "AMQP acknowledge activity acknowledges message in client acknowledgement mode",
+        "activity": {
+          "ref": "github.com/tibco/flogo-amqp-connector/src/app/AMQP/activity/acknowledge"
+        }
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjE5LCJ5Ijo2MH0sIlBhcnNlRXZlbnQiOnsieCI6MjksInkiOjIyMH0sIkFjcXVpcmVFdmVudExvY2siOnsieCI6MjYzLCJ5IjoyMTl9LCJMb2dTa2lwIjp7IngiOjU4NSwieSI6MjE5fSwiQWNrU2tpcCI6eyJ4Ijo4MTksInkiOjIxOX0sIkNvbmZpcm1PcmRlclN0YXR1cyI6eyJ4Ijo1MzcsInkiOjQ0OH0sIkluc2VydEF1ZGl0RXZlbnQiOnsieCI6NzYyLCJ5Ijo0NDl9LCJBY2tDb25maXJtZWQiOnsieCI6OTg2LCJ5Ijo0NTF9fQ==",
+    "metadata": {
+      "input": [
+        {
+          "name": "body",
+          "type": "string"
+        },
+        {
+          "name": "messageProperties",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"deliveryMode\":{\"type\":\"string\"},\"messageID\":{\"type\":\"string\"},\"timestamp\":{\"type\":\"integer\"},\"expiration\":{\"type\":\"integer\"},\"priority\":{\"type\":\"integer\"},\"type\":{\"type\":\"string\"},\"contentType\":{\"type\":\"string\"}}"
+          }
+        },
+        {
+          "name": "userProperties",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"property\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"},\"type\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}"
+          }
+        }
+      ],
+      "output": [],
+      "fe_metadata": {
+        "input": "{\"type\":\"object\",\"title\":\"OrderEventConsumer\",\"properties\":{\"body\":{\"type\":\"string\",\"required\":false},\"messageProperties\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"deliveryMode\":{\"type\":\"string\"},\"messageID\":{\"type\":\"string\"},\"timestamp\":{\"type\":\"integer\"},\"expiration\":{\"type\":\"integer\"},\"priority\":{\"type\":\"integer\"},\"type\":{\"type\":\"string\"},\"contentType\":{\"type\":\"string\"}}},\"userProperties\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"property\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"},\"type\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}}}"
+      }
+    },
+    "triggerHandlers": [
+      {
+        "trigger": "trigger://OrderEventConsumer.fgtrigger",
+        "action": {
+          "input": {
+            "body": "=$.body",
+            "jsonValue": "=$.jsonValue",
+            "messageProperties": "=$.messageProperties",
+            "userProperties": "=$.userProperties"
+          }
+        },
+        "schemas": {
+          "output": {
+            "messageProperties": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"deliveryMode\":{\"type\":\"string\"},\"messageID\":{\"type\":\"string\"},\"timestamp\":{\"type\":\"integer\"},\"expiration\":{\"type\":\"integer\"},\"priority\":{\"type\":\"integer\"},\"type\":{\"type\":\"string\"},\"contentType\":{\"type\":\"string\"}}}",
+              "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"deliveryMode\":{\"type\":\"string\"},\"messageID\":{\"type\":\"string\"},\"timestamp\":{\"type\":\"integer\"},\"expiration\":{\"type\":\"integer\"},\"priority\":{\"type\":\"integer\"},\"type\":{\"type\":\"string\"},\"contentType\":{\"type\":\"string\"}}}"
+            },
+            "userProperties": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"property\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"},\"type\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+              "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"property\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"},\"type\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+            }
+          }
+        },
+        "settings": {
+          "entityType": "Queue",
+          "entityName": "",
+          "durableSubscription": false,
+          "sharedDurableSubscriber": false,
+          "subscriptionName": "",
+          "queueName": "orderpulse.orders.confirmed",
+          "messageType": "TextMessage",
+          "acknowledgementMode": "Client",
+          "prefetchCount": 1,
+          "networkRecoveryInterval": 5000
+        }
+      }
+    ],
+    "fe_cachedSchemas": {
+      "OrderReceipt.json": {
+        "id": "OrderReceipt.json",
+        "name": "OrderReceipt.json",
+        "type": "json",
+        "value": "{\"type\":\"object\",\"required\":[\"orderId\",\"customerId\",\"customerPhone\",\"currency\",\"items\",\"subtotalAmount\",\"discountAmount\",\"taxAmount\",\"grandTotal\",\"orderStatus\",\"idempotencyKey\",\"correlationId\",\"createdAt\"],\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerId\":{\"type\":\"string\"},\"customerPhone\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\",\"unitPrice\",\"lineTotal\"],\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"subtotalAmount\":{\"type\":\"number\"},\"discountAmount\":{\"type\":\"number\"},\"taxAmount\":{\"type\":\"number\"},\"grandTotal\":{\"type\":\"number\"},\"orderStatus\":{\"type\":\"string\"},\"idempotencyKey\":{\"type\":\"string\"},\"correlationId\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"}}}"
+      }
+    }
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/parsejson",
+    "github.com/tibco/wi-redis/src/app/Redis/activity/rediscommand",
+    "github.com/tibco/flogo-general/src/app/General/activity/log",
+    "github.com/tibco/flogo-amqp-connector/src/app/AMQP/activity/acknowledge",
+    "github.com/tibco/wi-mysql/src/app/MySQL/activity/update",
+    "github.com/tibco/wi-mysql/src/app/MySQL/activity/insert",
+    "github.com/project-flogo/contrib/function/string"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1hbXFwLWNvbm5lY3Rvci9zcmMvYXBwL0FNUVAiLCJpZCI6IkFNUVAiLCJ2ZXJzaW9uIjoiMy4wLjAiLCJ0YWciOiIzLjAuMC1iMjQiLCJuYW1lIjoiQU1RUCIsInMzbG9jYXRpb24iOiJUaWJjby9BTVFQIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZX0seyJyZWYiOiJnaXRodWIuY29tL3RpYmNvL2Zsb2dvLWdlbmVyYWwvc3JjL2FwcC9HZW5lcmFsIiwiaWQiOiJHZW5lcmFsIiwidmVyc2lvbiI6IjMuNi4xOCIsInRhZyI6IjMuNi4xOC1iNTk2IiwibmFtZSI6IkdlbmVyYWwiLCJzM2xvY2F0aW9uIjoiVGliY28vR2VuZXJhbCIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2V9LHsicmVmIjoiZ2l0aHViLmNvbS90aWJjby93aS1yZWRpcy9zcmMvYXBwL1JlZGlzIiwiaWQiOiJSZWRpcyIsInZlcnNpb24iOiIzLjMuMiIsInRhZyI6IjMuMy4yLWIwMS12My1tYWluIiwibmFtZSI6IlJlZGlzIiwiczNsb2NhdGlvbiI6IlRpYmNvL1JlZGlzIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZX0seyJyZWYiOiJnaXRodWIuY29tL3RpYmNvL3dpLW15c3FsL3NyYy9hcHAvTXlTUUwiLCJpZCI6Ik15U1FMIiwidmVyc2lvbiI6IjMuNC43IiwidGFnIjoiMy40LjctYjA1IiwibmFtZSI6Ik9yYWNsZSBNeVNRTCIsInMzbG9jYXRpb24iOiJUaWJjby9NeVNRTCIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2V9XQ=="
+}

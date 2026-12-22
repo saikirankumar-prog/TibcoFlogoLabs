@@ -1,0 +1,24 @@
+{
+  "type": "flogo:trigger",
+  "imports": [
+    "github.com/tibco/flogo-amqp-connector/src/app/AMQP/trigger/consumer"
+  ],
+  "data": {
+    "ref": "github.com/tibco/flogo-amqp-connector/src/app/AMQP/trigger/consumer",
+    "settings": {
+      "Connection": "conn://OrderEventsAMQP.fgconn"
+    },
+    "description": "AMQP Consumer Trigger that continuously listens to a queue and receives messages from an AMQP broker",
+    "schemas": {
+      "settings": {
+        "Connection": {
+          "type": "object",
+          "value": "conn://OrderEventsAMQP.fgconn"
+        }
+      }
+    },
+    "name": "tibco-amqp-consumer-trigger",
+    "title": "OrderEventConsumer"
+  },
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1hbXFwLWNvbm5lY3Rvci9zcmMvYXBwL0FNUVAiLCJpZCI6IkFNUVAiLCJ2ZXJzaW9uIjoiMy4wLjAiLCJ0YWciOiIzLjAuMC1iMjQiLCJuYW1lIjoiQU1RUCIsInMzbG9jYXRpb24iOiJUaWJjby9BTVFQIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZX1d"
+}
