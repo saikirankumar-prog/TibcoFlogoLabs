@@ -1,0 +1,45 @@
+{
+  "name": "orderpulse",
+  "type": "flogo:function",
+  "version": "1.0.0",
+  "title": "OrderPulse Custom Functions",
+  "description": "Custom Go 1.27 HMAC verification and PII masking functions for OrderPulse",
+  "functions": [
+    {
+      "name": "VerifyWebhookHMAC",
+      "description": "Verifies X-Webhook-Signature (sha256=<hex>) against rawBody using constant-time HMAC-SHA256.",
+      "example": "orderpulse.VerifyWebhookHMAC($flow.rawBody, $flow.headers[\"X-Webhook-Signature\"], $property[\"WEBHOOK_HMAC_SECRET\"]) => true",
+      "args": [
+        {
+          "name": "rawBody",
+          "type": "string"
+        },
+        {
+          "name": "sigHeader",
+          "type": "string"
+        },
+        {
+          "name": "secret",
+          "type": "string"
+        }
+      ],
+      "return": {
+        "type": "boolean"
+      }
+    },
+    {
+      "name": "MaskSensitiveId",
+      "description": "Masks a phone number or sensitive ID to ***-***-<last4>.",
+      "example": "orderpulse.MaskSensitiveId(\"+1-415-555-1234\") => \"***-***-1234\"",
+      "args": [
+        {
+          "name": "raw",
+          "type": "string"
+        }
+      ],
+      "return": {
+        "type": "string"
+      }
+    }
+  ]
+}
