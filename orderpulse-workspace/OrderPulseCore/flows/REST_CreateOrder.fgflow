@@ -70,12 +70,19 @@
       {
         "id": 10,
         "from": "PublishOrderConfirmed",
-        "to": "Return",
+        "to": "BuildRecepitResponse",
         "type": "label",
-        "label": "AMQPSendMessage to Return"
+        "label": "PublishOrderConfirmed to Mapper"
       },
       {
         "id": 11,
+        "from": "BuildRecepitResponse",
+        "to": "Return",
+        "type": "label",
+        "label": "Mapper to Return"
+      },
+      {
+        "id": 12,
         "from": "CheckIdempotencyCache",
         "to": "ParseJSON",
         "type": "expression",
@@ -83,14 +90,14 @@
         "value": "isDefined($activity[CheckIdempotencyCache].Output.GETResponse) && string.length(string.trim(coerce.toString($activity[CheckIdempotencyCache].Output.GETResponse), \" \")) > 0"
       },
       {
-        "id": 12,
+        "id": 13,
         "from": "ParseJSON",
         "to": "Return_Replay",
         "type": "label",
         "label": "ParseJSON to Return1"
       },
       {
-        "id": 13,
+        "id": 14,
         "from": "InitContext",
         "to": "Return_ValidationError",
         "type": "expression",
@@ -98,7 +105,7 @@
         "value": "string.length($activity[InitContext].output.idempotencyKey) > 0 && (string.length(string.trim(coerce.toString($flow.body.customerId), \" \")) == 0 || array.count($flow.body.items) == 0)"
       },
       {
-        "id": 14,
+        "id": 15,
         "from": "InitContext",
         "to": "Return_HeaderMissing",
         "type": "expression",
@@ -306,7 +313,6 @@
               "mapping": {
                 "orderId": "=$activity[ComputeOrderLines].output.orderId",
                 "customerId": "=$flow.body.customerId",
-                "customerPhone": "=$flow.body.customerPhone",
                 "currency": "=$activity[ComputeOrderLines].output.currency",
                 "subtotalAmount": "=$activity[ComputeTotals].output.subtotalAmount",
                 "discountAmount": "=$activity[ComputeDiscount].output.discountAmount",
@@ -323,7 +329,8 @@
                   }
                 },
                 "createdAt": "=$activity[ComputeOrderLines].output.createdAt",
-                "correlationId": "=$activity[InitContext].output.corrId"
+                "correlationId": "=$activity[InitContext].output.corrId",
+                "customerPhone": "=$flow.body.customerPhone"
               }
             }
           },
@@ -472,6 +479,53 @@
         }
       },
       {
+        "id": "BuildRecepitResponse",
+        "name": "BuildRecepitResponse",
+        "description": "Mapper Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/mapper",
+          "input": {
+            "input": {
+              "mapping": {
+                "correlationId": "=$activity[InitContext].output.corrId",
+                "idempotencyKey": "=$activity[InitContext].output.idempotencyKey",
+                "customerPhone": "=orderpulse.MaskSensitiveId($activity[BuildOrderRecord].output.customerPhone)",
+                "orderId": "=$activity[BuildOrderRecord].output.orderId",
+                "items": {
+                  "@foreach($activity[BuildOrderRecord].output.items, items)": {
+                    "quantity": "=$loop[items].quantity",
+                    "unitPrice": "=$loop[items].unitPrice",
+                    "lineTotal": "=$loop[items].lineTotal",
+                    "sku": "=$loop[items].sku"
+                  }
+                },
+                "customerId": "=$activity[BuildOrderRecord].output.customerId",
+                "currency": "=$activity[BuildOrderRecord].output.currency",
+                "subtotalAmount": "=$activity[BuildOrderRecord].output.subtotalAmount",
+                "discountAmount": "=$activity[BuildOrderRecord].output.discountAmount",
+                "taxAmount": "=$activity[BuildOrderRecord].output.taxAmount",
+                "grandTotal": "=$activity[BuildOrderRecord].output.grandTotal",
+                "orderStatus": "=$activity[BuildOrderRecord].output.orderStatus",
+                "createdAt": "=$activity[BuildOrderRecord].output.createdAt"
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": "schema://OrderReceipt.json"
+            },
+            "output": {
+              "output": {
+                "type": "json",
+                "value": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"orderId\",\n    \"customerId\",\n    \"customerPhone\",\n    \"currency\",\n    \"items\",\n    \"subtotalAmount\",\n    \"discountAmount\",\n    \"taxAmount\",\n    \"grandTotal\",\n    \"orderStatus\",\n    \"idempotencyKey\",\n    \"correlationId\",\n    \"createdAt\"\n  ],\n  \"properties\": {\n    \"orderId\": {\n      \"type\": \"string\"\n    },\n    \"customerId\": {\n      \"type\": \"string\"\n    },\n    \"customerPhone\": {\n      \"type\": \"string\"\n    },\n    \"currency\": {\n      \"type\": \"string\"\n    },\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"sku\",\n          \"quantity\",\n          \"unitPrice\",\n          \"lineTotal\"\n        ],\n        \"properties\": {\n          \"sku\": {\n            \"type\": \"string\"\n          },\n          \"quantity\": {\n            \"type\": \"integer\"\n          },\n          \"unitPrice\": {\n            \"type\": \"number\"\n          },\n          \"lineTotal\": {\n            \"type\": \"number\"\n          }\n        }\n      }\n    },\n    \"subtotalAmount\": {\n      \"type\": \"number\"\n    },\n    \"discountAmount\": {\n      \"type\": \"number\"\n    },\n    \"taxAmount\": {\n      \"type\": \"number\"\n    },\n    \"grandTotal\": {\n      \"type\": \"number\"\n    },\n    \"orderStatus\": {\n      \"type\": \"string\"\n    },\n    \"idempotencyKey\": {\n      \"type\": \"string\"\n    },\n    \"correlationId\": {\n      \"type\": \"string\"\n    },\n    \"createdAt\": {\n      \"type\": \"string\",\n      \"format\": \"date-time\"\n    }\n  }\n}",
+                "fe_metadata": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"orderId\",\n    \"customerId\",\n    \"customerPhone\",\n    \"currency\",\n    \"items\",\n    \"subtotalAmount\",\n    \"discountAmount\",\n    \"taxAmount\",\n    \"grandTotal\",\n    \"orderStatus\",\n    \"idempotencyKey\",\n    \"correlationId\",\n    \"createdAt\"\n  ],\n  \"properties\": {\n    \"orderId\": {\n      \"type\": \"string\"\n    },\n    \"customerId\": {\n      \"type\": \"string\"\n    },\n    \"customerPhone\": {\n      \"type\": \"string\"\n    },\n    \"currency\": {\n      \"type\": \"string\"\n    },\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"sku\",\n          \"quantity\",\n          \"unitPrice\",\n          \"lineTotal\"\n        ],\n        \"properties\": {\n          \"sku\": {\n            \"type\": \"string\"\n          },\n          \"quantity\": {\n            \"type\": \"integer\"\n          },\n          \"unitPrice\": {\n            \"type\": \"number\"\n          },\n          \"lineTotal\": {\n            \"type\": \"number\"\n          }\n        }\n      }\n    },\n    \"subtotalAmount\": {\n      \"type\": \"number\"\n    },\n    \"discountAmount\": {\n      \"type\": \"number\"\n    },\n    \"taxAmount\": {\n      \"type\": \"number\"\n    },\n    \"grandTotal\": {\n      \"type\": \"number\"\n    },\n    \"orderStatus\": {\n      \"type\": \"string\"\n    },\n    \"idempotencyKey\": {\n      \"type\": \"string\"\n    },\n    \"correlationId\": {\n      \"type\": \"string\"\n    },\n    \"createdAt\": {\n      \"type\": \"string\",\n      \"format\": \"date-time\"\n    }\n  }\n}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
         "id": "Return",
         "name": "Return",
         "description": "Simple Return Activity",
@@ -482,7 +536,7 @@
               "code": 201,
               "responseBody": {
                 "mapping": {
-                  "body": "=$activity[BuildOrderRecord].output"
+                  "body": "=$activity[BuildRecepitResponse].output"
                 }
               }
             }
@@ -581,7 +635,7 @@
         }
       }
     ],
-    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjIwLCJ5Ijo3Nn0sIkluaXRDb250ZXh0Ijp7IngiOjE4LCJ5IjozNTJ9LCJDaGVja0lkZW1wb3RlbmN5Q2FjaGUiOnsieCI6MTkwLCJ5IjoxOTh9LCJDb21wdXRlT3JkZXJMaW5lcyI6eyJ4IjozNzYsInkiOjU5fSwiQ29tcHV0ZVRvdGFscyI6eyJ4Ijo1OTUsInkiOjU2fSwiQ29tcHV0ZURpc2NvdW50Ijp7IngiOjgwNywieSI6NjF9LCJCdWlsZE9yZGVyUmVjb3JkIjp7IngiOjEwMDYsInkiOjY1fSwiU3RhcnRhU3ViRmxvdyI6eyJ4IjoxMDIxLCJ5IjoyNDR9LCJTYXZlSWRlbXBvdGVuY3lDYWNoZSI6eyJ4IjoxMDMwLCJ5Ijo0NjV9LCJQdWJsaXNoT3JkZXJDb25maXJtZWQiOnsieCI6NzQ1LCJ5Ijo2NjF9LCJSZXR1cm4iOnsieCI6MTAzMywieSI6NjU4fSwiUGFyc2VKU09OIjp7IngiOjM4MywieSI6MzM0fSwiUmV0dXJuX1JlcGxheSI6eyJ4Ijo2MjMsInkiOjQ2N30sIlJldHVybl9WYWxpZGF0aW9uRXJyb3IiOnsieCI6NDAsInkiOjc0Nn0sIlJldHVybl9IZWFkZXJNaXNzaW5nIjp7IngiOjMyLCJ5Ijo1NDF9fQ==",
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjIwLCJ5Ijo3Nn0sIkluaXRDb250ZXh0Ijp7IngiOjE4LCJ5IjozNTJ9LCJDaGVja0lkZW1wb3RlbmN5Q2FjaGUiOnsieCI6MTkwLCJ5IjoxOTh9LCJDb21wdXRlT3JkZXJMaW5lcyI6eyJ4IjozNzYsInkiOjU5fSwiQ29tcHV0ZVRvdGFscyI6eyJ4Ijo1OTUsInkiOjU2fSwiQ29tcHV0ZURpc2NvdW50Ijp7IngiOjgwNywieSI6NjF9LCJCdWlsZE9yZGVyUmVjb3JkIjp7IngiOjEwMDYsInkiOjY1fSwiU3RhcnRhU3ViRmxvdyI6eyJ4Ijo4NjksInkiOjIxOX0sIlNhdmVJZGVtcG90ZW5jeUNhY2hlIjp7IngiOjEwODMsInkiOjIzM30sIlB1Ymxpc2hPcmRlckNvbmZpcm1lZCI6eyJ4Ijo4NzIsInkiOjM5N30sIkJ1aWxkUmVjZXBpdFJlc3BvbnNlIjp7IngiOjg3MiwieSI6NTQ0fSwiUmV0dXJuIjp7IngiOjEwOTksInkiOjU0NH0sIlBhcnNlSlNPTiI6eyJ4IjozODMsInkiOjMzNH0sIlJldHVybl9SZXBsYXkiOnsieCI6NjIxLCJ5IjozMzh9LCJSZXR1cm5fVmFsaWRhdGlvbkVycm9yIjp7IngiOjI5NywieSI6NTgzfSwiUmV0dXJuX0hlYWRlck1pc3NpbmciOnsieCI6MjAsInkiOjUwMX19",
     "errorHandler": {
       "tasks": [
         {
@@ -710,7 +764,7 @@
       ],
       "links": [
         {
-          "id": 15,
+          "id": 16,
           "from": "ErrorRouter",
           "to": "Resp_TxRollback",
           "type": "expression",
@@ -718,21 +772,21 @@
           "value": "string.contains($error.message, \"3819\") || string.contains($error.message, \"chk_order_items\") || string.contains($error.message, \"1062\")"
         },
         {
-          "id": 16,
+          "id": 17,
           "from": "Resp_TxRollback",
           "to": "Return_TxRollback",
           "type": "label",
           "label": "Resp_TxRollback to Return1"
         },
         {
-          "id": 17,
+          "id": 18,
           "from": "ErrorRouter",
           "to": "ErrHTTPResponse",
           "type": "label",
           "label": "ErrorRouter to ErrHTTPResponse"
         },
         {
-          "id": 18,
+          "id": 19,
           "from": "ErrHTTPResponse",
           "to": "ErrReturn",
           "type": "label",
@@ -881,7 +935,8 @@
     "github.com/project-flogo/contrib/function/datetime",
     "github.com/project-flogo/contrib/function/array",
     "github.com/project-flogo/contrib/function/math",
-    "github.com/project-flogo/contrib/function/json"
+    "github.com/project-flogo/contrib/function/json",
+    "github.com/saikirankumar-prog/orderpulse-workspace/OrderPulseCore/flogolibs/orderpulse"
   ],
-  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5NiIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfSx7InJlZiI6ImdpdGh1Yi5jb20vdGliY28vd2ktcmVkaXMvc3JjL2FwcC9SZWRpcyIsImlkIjoiUmVkaXMiLCJ2ZXJzaW9uIjoiMy4zLjIiLCJ0YWciOiIzLjMuMi1iMDEtdjMtbWFpbiIsIm5hbWUiOiJSZWRpcyIsInMzbG9jYXRpb24iOiJUaWJjby9SZWRpcyIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2V9LHsicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1hbXFwLWNvbm5lY3Rvci9zcmMvYXBwL0FNUVAiLCJpZCI6IkFNUVAiLCJ2ZXJzaW9uIjoiMy4wLjAiLCJ0YWciOiIzLjAuMC1iMjQiLCJuYW1lIjoiQU1RUCIsInMzbG9jYXRpb24iOiJUaWJjby9BTVFQIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZX1d"
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5NiIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfSx7InJlZiI6ImdpdGh1Yi5jb20vdGliY28vd2ktcmVkaXMvc3JjL2FwcC9SZWRpcyIsImlkIjoiUmVkaXMiLCJ2ZXJzaW9uIjoiMy4zLjIiLCJ0YWciOiIzLjMuMi1iMDEtdjMtbWFpbiIsIm5hbWUiOiJSZWRpcyIsInMzbG9jYXRpb24iOiJUaWJjby9SZWRpcyIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2V9LHsicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1hbXFwLWNvbm5lY3Rvci9zcmMvYXBwL0FNUVAiLCJpZCI6IkFNUVAiLCJ2ZXJzaW9uIjoiMy4wLjAiLCJ0YWciOiIzLjAuMC1iMjQiLCJuYW1lIjoiQU1RUCIsInMzbG9jYXRpb24iOiJUaWJjby9BTVFQIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZX0seyJpZCI6Im9yZGVycHVsc2UiLCJyZWYiOiJnaXRodWIuY29tL3NhaWtpcmFua3VtYXItcHJvZy9vcmRlcnB1bHNlLXdvcmtzcGFjZS9PcmRlclB1bHNlQ29yZS9mbG9nb2xpYnMvb3JkZXJwdWxzZSIsIm5hbWUiOiJPcmRlclB1bHNlIEN1c3RvbSBGdW5jdGlvbnMiLCJ2ZXJzaW9uIjoiMS4wLjAiLCJ0YWciOiIxLjAuMCIsInMzbG9jYXRpb24iOiJ7VVNFUklEfS9PcmRlclB1bHNlIiwiaXNVc2VyRXh0ZW5zaW9uIjp0cnVlfV0="
 }

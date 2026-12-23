@@ -62,6 +62,14 @@
       {
         "name": "AMQP_PASSWORD",
         "type": "string"
+      },
+      {
+        "name": "WEBHOOK_HMAC_SECRET",
+        "type": "string"
+      },
+      {
+        "name": "INVENTORY_API_URL",
+        "type": "string"
       }
     ],
     "profiles": {
@@ -73,14 +81,16 @@
         "DB_PORT": "3306 ",
         "DB_NAME": "orderpulse",
         "DB_USER": "root",
-        "DB_PASSWORD": "SECRET:e1z4N/to5pkIeXhBde+I5uMeF73l",
+        "DB_PASSWORD": "SECRET:Mj/GJSa68j84roML+VFAQx4K9xzG",
         "REDIS_HOST": "neoquiet-upgraded-spotless-32511.db.redis.io",
         "REDIS_PORT": 19720,
         "REDIS_USERNAME": "default",
-        "REDIS_PASSWORD": "SECRET:Z0gl8sgrSC2erHbbqevNNWDgjqSzB+kxClnx5TXWsiA8+0j9X5XIjOtQgggwMfCq",
+        "REDIS_PASSWORD": "SECRET:jgCVCsRIAN3W07x+Qlgvs6vwC9NgpRti++4ZmqlRmvPyGAuCuc1lIUvyaCfWplsJ",
         "AMQP_URI": "amqps://gfobsxkp:5BfvPjKZQ4vK5juUwne7DKWdGki8fXme@puffin.rmq2.cloudamqp.com/gfobsxkp",
         "AMQP_HOST": "puffin-01.rmq2.cloudamqp.com",
-        "AMQP_PASSWORD": "SECRET:LOny29Aypt/rMzI5rehFq8yR+07SVte2dI3xCIyV0oHsQzWJ13OjNpDfOU/yZ1Kf"
+        "AMQP_PASSWORD": "SECRET:TKWid6ChxlfUHvsz8C82ZowUDX0B1k6IZxrZo5Vjh/dY1oqiMPmisxQyejtW9Em4",
+        "WEBHOOK_HMAC_SECRET": "",
+        "INVENTORY_API_URL": "http://localhost:8090"
       }
     }
   }

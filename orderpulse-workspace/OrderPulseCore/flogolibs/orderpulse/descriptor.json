@@ -1,9 +1,13 @@
 {
   "name": "orderpulse",
   "type": "flogo:function",
+  "ref":"github.com/saikirankumar-prog/orderpulse-workspace/OrderPulseCore/flogolibs/orderpulse",
   "version": "1.0.0",
   "title": "OrderPulse Custom Functions",
   "description": "Custom Go 1.27 HMAC verification and PII masking functions for OrderPulse",
+ "display": {
+    "category": "OrderPulse"
+  },
   "functions": [
     {
       "name": "VerifyWebhookHMAC",
